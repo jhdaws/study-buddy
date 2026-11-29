@@ -88,6 +88,31 @@ describe("deploy.yml and vercel.json", () => {
     expect(production).toContain("if: ${{ !contains(github.ref_name, '-') }}");
   });
 
+  it("keeps the deploy tokens away from npm ci and other steps that do not need them", () => {
+    // No job-level or workflow-level `env:` may carry a secret: those reach
+    // every step, including dependency install scripts (SEC-07's class).
+    const lines = deploy.split("\n");
+    for (const [i, line] of lines.entries()) {
+      if (!/^( {4})?env:$/.test(line)) continue;
+      const indent = line.length - line.trimStart().length;
+      for (const next of lines.slice(i + 1)) {
+        if (next.trim() === "") continue;
+        if (next.length - next.trimStart().length <= indent) break;
+        expect(next, `line after ${line.trim()} (${i + 1})`).not.toContain("secrets.");
+      }
+    }
+    const install = deploy.split("- name: Install dependencies").slice(1);
+    expect(install).toHaveLength(2);
+    for (const step of install) expect(step.slice(0, step.indexOf("\n      - "))).not.toContain("secrets.");
+  });
+
+  it("holds one staging lock from deploy to the smoke status, so a newer merge cannot re-alias mid-test", () => {
+    const head = deploy.slice(0, deploy.indexOf("\njobs:"));
+    expect(head).toMatch(/^concurrency:\n\s+group: >-\n\s+deploy-run-/m);
+    expect(head).toContain("'staging'");
+    expect(head).toContain("cancel-in-progress: false");
+  });
+
   it("never deploys to production from the staging job", () => {
     const staging = deploy.slice(deploy.indexOf("\n  staging:"), deploy.indexOf("\n  smoke:"));
     expect(staging).toContain("--environment=preview");

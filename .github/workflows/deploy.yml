@@ -50,6 +50,21 @@ on:
 permissions:
   contents: read
 
+# One staging run at a time, from deploy to its "staging smoke" status. The
+# job-level lock on `staging` alone was not enough: it ended before the smoke
+# tests, so a second merge could re-alias STAGING_HOST mid-run and commit A
+# would get a green status for testing B's deploy. GitHub keeps one run
+# waiting and replaces it with any newer one, so after a burst of merges only
+# the newest commit reaches staging; tag one that has a "staging smoke"
+# status. Each tag gets its own group, so a release never waits on staging,
+# and a run that will not deploy (a red CI run) gets its own, so it can never
+# replace a waiting deploy.
+concurrency:
+  group: >-
+    deploy-run-${{ startsWith(github.ref, 'refs/tags/') && github.ref ||
+    ((github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success') && 'staging' || github.run_id) }}
+  cancel-in-progress: false
+
 env:
   # Exact version, not "latest": a CLI release must not change how we deploy
   # without a PR. Bump it like any other dependency.
@@ -72,20 +87,17 @@ jobs:
     environment:
       name: staging
       url: ${{ steps.alias.outputs.url }}
-    concurrency:
-      group: deploy-staging
-      cancel-in-progress: false
     outputs:
       deployed: ${{ steps.alias.outputs.url != '' }}
       url: ${{ steps.alias.outputs.url }}
       sha: ${{ steps.sha.outputs.sha }}
 
+    # Secrets are set on the steps that use them, never here: a job-level
+    # value would reach `npm ci` and every dependency's install script
+    # (the same class of problem as SEC-07).
     env:
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       STAGING_HOST: ${{ vars.STAGING_HOST }}
       SUPABASE_PROJECT_ID: ${{ vars.SUPABASE_PROJECT_ID }}
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
 
     steps:
       - name: Which commit
@@ -94,6 +106,9 @@ jobs:
 
       - name: Skip a staging environment that is not set up
         id: configured
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
           missing=""
           for name in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID STAGING_HOST SUPABASE_PROJECT_ID SUPABASE_ACCESS_TOKEN; do
@@ -126,11 +141,16 @@ jobs:
       - name: Migrations to staging
         if: steps.configured.outputs.ready == 'true'
         uses: ./.github/actions/push-migrations
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
 
       # Vercel's Preview environment holds staging's settings (the staging
       # Supabase project's URL and keys), never production's (SEC-08).
       - name: Pull Vercel's Preview settings
         if: steps.configured.outputs.ready == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: npx --yes "$VERCEL_CLI" pull --yes --environment=preview --git-branch=main --token="$VERCEL_TOKEN"
 
       # APP_COMMIT_SHA is here as well as on the deployment below, so V5 can
@@ -139,6 +159,7 @@ jobs:
       - name: Build
         if: steps.configured.outputs.ready == 'true'
         env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           APP_COMMIT_SHA: ${{ steps.sha.outputs.sha }}
           APP_ENVIRONMENT: staging
         run: npx --yes "$VERCEL_CLI" build --token="$VERCEL_TOKEN"
@@ -149,6 +170,8 @@ jobs:
       - name: Deploy
         id: deploy
         if: steps.configured.outputs.ready == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
           url=$(npx --yes "$VERCEL_CLI" deploy --prebuilt --token="$VERCEL_TOKEN" \
             --env APP_COMMIT_SHA="${{ steps.sha.outputs.sha }}" \
@@ -160,6 +183,8 @@ jobs:
       - name: Alias to the fixed staging URL
         id: alias
         if: steps.configured.outputs.ready == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
           npx --yes "$VERCEL_CLI" alias set "${{ steps.deploy.outputs.url }}" "$STAGING_HOST" --token="$VERCEL_TOKEN"
           echo "url=https://$STAGING_HOST" >> "$GITHUB_OUTPUT"
@@ -247,16 +272,18 @@ jobs:
       group: deploy-production
       cancel-in-progress: false
 
+    # As in staging, secrets go on the steps that use them, not here.
     env:
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       SUPABASE_PROJECT_ID: ${{ vars.SUPABASE_PROJECT_ID }}
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      RELEASE_TAG: ${{ github.ref_name }}
 
     steps:
       # Unlike staging, a production environment that is not set up fails:
       # a release tag that silently deploys nothing would be worse.
       - name: Production is set up
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
           for name in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID SUPABASE_PROJECT_ID SUPABASE_ACCESS_TOKEN; do
             if [ -z "${!name}" ]; then echo "::error::The production environment has no $name."; exit 1; fi
@@ -274,26 +301,34 @@ jobs:
 
       - name: Migrations to production
         uses: ./.github/actions/push-migrations
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
 
       - name: Pull Vercel's Production settings
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: npx --yes "$VERCEL_CLI" pull --yes --environment=production --token="$VERCEL_TOKEN"
 
       - name: Build
         env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           APP_COMMIT_SHA: ${{ github.sha }}
           APP_ENVIRONMENT: production
         run: npx --yes "$VERCEL_CLI" build --prod --token="$VERCEL_TOKEN"
 
       - name: Deploy to production
         id: deploy
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
           url=$(npx --yes "$VERCEL_CLI" deploy --prebuilt --prod --token="$VERCEL_TOKEN" \
             --env APP_COMMIT_SHA="$GITHUB_SHA" \
             --env APP_ENVIRONMENT=production \
             --meta githubCommitSha="$GITHUB_SHA" \
-            --meta release="${{ github.ref_name }}")
+            --meta release="$RELEASE_TAG")
           echo "url=$url" >> "$GITHUB_OUTPUT"
-          echo "### Production: ${{ github.ref_name }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Production: $RELEASE_TAG" >> "$GITHUB_STEP_SUMMARY"
           echo "Commit \`$GITHUB_SHA\`, deployment $url. To undo: docs/ops/RUNBOOK.md, \"Roll back\"." >> "$GITHUB_STEP_SUMMARY"
 
       # Production is not behind Vercel's login, so no bypass is needed. A
