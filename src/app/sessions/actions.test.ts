@@ -953,7 +953,8 @@ describe("sendMessage: security log (SEC-09)", () => {
 // ---------------------------------------------------------------------------
 // The security log (SEC-09, src/lib/security-log.ts): one line per refused
 // join or create, with the name the refusal was mapped by -- never
-// Postgres's own text. (console.error above keeps that, for debugging.)
+// Postgres's own text. The error log above (V6) keeps only the SQLSTATE and
+// that same name, under the request's ID.
 // ---------------------------------------------------------------------------
 
 const USER = "0b6f7a52-3c1d-4e2f-9a8b-7c6d5e4f3a2b";

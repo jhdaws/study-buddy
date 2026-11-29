@@ -65,11 +65,12 @@ export async function deleteAccount(
     }
   } catch (thrown) {
     // E.g. SUPABASE_SECRET_KEY missing from this deployment (env.ts).
-    // Our own exception text (env.ts's "Missing environment variable ..."),
-    // or fetch's -- not a student's input.
+    // The error's name only, like every other log line: its message is
+    // usually ours (env.ts's "Missing environment variable ..."), but a
+    // thrown fetch error can carry a URL. A missing secret key also fails
+    // the build's own checks, so the name is enough to start from.
     await log.error("delete_account_admin_api_failed", "deleteAccount: could not call the admin API", {
       errorName: thrown instanceof Error ? thrown.name : typeof thrown,
-      detail: thrown instanceof Error ? thrown.message : String(thrown),
     });
     return { formError: DELETE_ACCOUNT_FAILED_MESSAGE };
   }
@@ -83,7 +84,6 @@ export async function deleteAccount(
   } catch (thrown) {
     await log.warn("delete_account_sign_out_failed", "deleteAccount: sign-out after deletion failed", {
       errorName: thrown instanceof Error ? thrown.name : typeof thrown,
-      detail: thrown instanceof Error ? thrown.message : String(thrown),
     });
   }
 
