@@ -74,6 +74,17 @@ spends its first hour rediscovering the same dead end.
 
 
 
+## 2026-11-29 · US-18 (P5, #184): review follow-ups
+
+**Branch:** `s5-p5-us-18-report-message` · **Commits made:** this PR's review fixes
+
+### What changed
+- `docs/backlog.md`: the "Not done" line now says the message half of US-18 shipped in Sprint 5.
+
+### Things the next agent should be careful about
+- `reportUser()` still logs with `console.error`, including Postgres's `error.message` on a failed insert. V6 (#183) is not on main yet; once it is, move both calls in `reportUser` (the insert and the message read) to `log.error(..., databaseErrorFields(error))`, as Jack asked on #184.
+- `reports.message_id`'s foreign key is DEFERRABLE INITIALLY DEFERRED on purpose (the migration explains); keep it.
+
 ## 2026-11-27 · Moses's Sprint 5 tickets: V5, V6, V7, P5 (US-18), D12, and D14's script
 
 **Branches (one PR each, all from `main` at `0e53f9d`):** `s5-v5-health-endpoint` #182 · `s5-v6-structured-logs` #183 · `s5-p5-us-18-report-message` #184 · `s5-v7-monitoring` #185 · `s5-d12-complexity` #186. This entry rides on #182.

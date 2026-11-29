@@ -33,9 +33,10 @@ main through an approved pull request with a green pipeline, with the tests
 of 25 stories plus half of US-18 (reporting a user works; reporting a chat
 message does not exist yet). Sprint 3 ended at 79 hours (40%).
 
-Not done: US-10 reminders, US-12 filter by campus zone (no zone data since
-ADR 0008 dropped the building list, so it needs rethinking), US-13 remove an
-attendee, US-14 ratings, and the message half of US-18.
+Not done at the end of Sprint 4: US-10 reminders, US-12 filter by campus
+zone (no zone data since ADR 0008 dropped the building list, so it needs
+rethinking), US-13 remove an attendee, US-14 ratings, and the message half of
+US-18. Since then, in Sprint 5: the message half of US-18 (P5, #156).
 
 | ID | Pri | Status | Story | Est |
 | --- | --- | --- | --- | --- |
