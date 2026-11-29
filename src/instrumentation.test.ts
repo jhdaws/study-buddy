@@ -59,7 +59,7 @@ describe("register / onRequestError", () => {
         dsn: DSN,
         environment: "production",
         release: "0e53f9d1c2b3a4f5e6d7c8b9a0f1e2d3c4b5a6f7",
-        sendDefaultPii: false,
+        dataCollection: expect.objectContaining({ userInfo: false, cookies: false, httpHeaders: false }),
       }),
     );
     expect(sentry.captureRequestError).toHaveBeenCalledExactlyOnceWith(ERROR, REQUEST, CONTEXT);

@@ -15,10 +15,13 @@ log lines, found by their `requestId`, say *what*.
 ## What Sentry is never sent
 
 Cookies, headers, request bodies and query strings, the user's email, name
-or IP, and anything shaped like an email address in an error's text
-(`scrubEvent()` in `src/lib/monitoring.ts`, unit tested). No performance
-tracing and no session replay: errors only, which also keeps us inside the
-free plan's quota. Only an opaque user id could identify anyone, and the app
+or IP, local variable values, and anything shaped like an email address in
+an error's text. Two layers stop them: Sentry 11's `dataCollection` options,
+so the SDK never collects them (this is also what tells Sentry not to infer
+a visitor's IP), and `scrubEvent()`, which strips the same from every event
+in case an SDK default changes. `src/lib/monitoring.sdk.test.ts` checks this
+with the real SDK. No performance tracing, session replay, browser sessions
+or breadcrumbs: errors only, which also keeps us inside the free plan's quota. Only an opaque user id could identify anyone, and the app
 does not set one.
 
 ## One-time setup
@@ -47,8 +50,10 @@ Each step needs a person with the account; none of it is in the repository.
    `UPTIME_WEBHOOK_URL`. The message is sent as both `text` (Slack) and
    `content` (Discord). A GroupMe or iMessage chat has no compatible
    webhook; the GitHub issue email is the alert there.
-3. `PRODUCTION_URL` (a repository variable) overrides the default
-   `https://study-buddy-jdaws.vercel.app`, if the URL ever changes.
+3. `UPTIME_URL` (a repository variable) overrides the default
+   `https://study-buddy-jdaws.vercel.app`, if the URL ever changes. It is not
+   `PRODUCTION_URL`, which lives in the `production` environment: a job that
+   used that environment would wait for its required reviewer every run.
 
 ## Proving it works (for the Sprint 5 report)
 

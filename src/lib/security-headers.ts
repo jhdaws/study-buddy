@@ -68,9 +68,10 @@ export type ContentSecurityPolicyOptions = {
   /** `next dev`: React and Next's dev tooling need eval and un-nonced styles. */
   dev: boolean;
   /**
-   * V7: the origin browser errors are sent to (sentryOrigin() in
-   * src/lib/monitoring.ts), when this build has browser monitoring. Only
-   * connect-src gets it: the SDK is our own script, loaded from 'self'.
+   * V7: Sentry's ingest origin (sentryOrigin() in src/lib/monitoring.ts),
+   * where the browser sends errors, when this build has browser monitoring
+   * (NEXT_PUBLIC_SENTRY_DSN). Only connect-src gets it: the SDK is our own
+   * bundled script, served from 'self', never Sentry's CDN.
    */
   sentryOrigin?: string | null;
 };

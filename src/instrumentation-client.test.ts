@@ -30,7 +30,11 @@ describe("instrumentation-client", () => {
     vi.stubEnv("NEXT_PUBLIC_VERCEL_ENV", "production");
     await load();
     expect(sentry.init).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ environment: "production", sendDefaultPii: false, tracesSampleRate: 0 }),
+      expect.objectContaining({
+        environment: "production",
+        tracesSampleRate: 0,
+        dataCollection: expect.objectContaining({ userInfo: false, urlQueryParams: false }),
+      }),
     );
   });
 

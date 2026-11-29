@@ -6,8 +6,9 @@ name: Uptime
 #
 #   down  -> opens ONE issue labelled `outage` (GitHub emails everyone
 #            watching the repo), and posts to the team chat if
-#            UPTIME_WEBHOOK_URL is set. Later failures while it is open add
-#            nothing, so an outage is one alert, not one every 10 minutes.
+#            UPTIME_WEBHOOK_URL is set. Only that run fails: later runs while
+#            the issue is open pass quietly, so an outage is one alert, not a
+#            failed-run email every 10 minutes to whoever last edited the cron.
 #   up    -> if an `outage` issue is open, says so on it and closes it, and
 #            posts "recovered" to the chat.
 #
@@ -20,7 +21,11 @@ name: Uptime
 # Settings it reads (none is required, and none is in the `production`
 # environment, whose required reviewer would make every run wait):
 #   vars.UPTIME_CHECK_ENABLED   `true` to run on the schedule
-#   vars.PRODUCTION_URL         defaults to https://study-buddy-jdaws.vercel.app
+#   vars.UPTIME_URL             the site to check, a REPOSITORY variable;
+#                               defaults to https://study-buddy-jdaws.vercel.app.
+#                               (Not PRODUCTION_URL: that one lives in the
+#                               `production` environment, which this job
+#                               cannot read without waiting for its reviewer.)
 #   secrets.UPTIME_WEBHOOK_URL  a Slack or Discord incoming-webhook URL
 #
 # GitHub may start a scheduled run a few minutes late, and skips schedules on
@@ -53,7 +58,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
-      PRODUCTION_URL: ${{ vars.PRODUCTION_URL || 'https://study-buddy-jdaws.vercel.app' }}
+      PRODUCTION_URL: ${{ vars.UPTIME_URL || 'https://study-buddy-jdaws.vercel.app' }}
       TARGET: ${{ inputs.target }}
       WEBHOOK: ${{ secrets.UPTIME_WEBHOOK_URL }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -93,8 +98,8 @@ jobs:
             --description "Opened by the uptime check (V7)" 2>/dev/null || true
           open=$(gh issue list --repo "$REPO" --label outage --state open --json number --jq '.[0].number // empty')
           if [ -n "$open" ]; then
-            echo "Outage #$open is already open; not alerting again."
-            exit 1
+            echo "::warning::Still down; outage #$open is already open, so no new alert."
+            exit 0
           fi
           when=$(date -u '+%Y-%m-%d %H:%M UTC')
           body=$(printf '%s\n\n%s\n\n%s\n%s' \
@@ -111,7 +116,7 @@ jobs:
               | curl --silent --show-error --max-time 15 -H 'Content-Type: application/json' -d @- "$WEBHOOK" \
               || echo "::warning::Could not post to the team chat."
           fi
-          # A failed run is also what shows red in the Actions tab.
+          # This run, the first to see the outage, shows red in the Actions tab.
           exit 1
 
       - name: Stand down (if an outage was open)
