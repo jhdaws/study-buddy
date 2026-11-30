@@ -34,10 +34,13 @@ const LOCAL_DB_URL = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
 
 const DATABASE_URL = process.env.TEST_DATABASE_URL ?? LOCAL_DB_URL;
 
-// This writes rows. Refuse anything that is not on this machine, so a stray
-// environment variable can never point it at a hosted project.
+// This writes rows. Refuse anything that is not on this machine (or the
+// Docker-Desktop bridge to it), so a stray environment variable can never
+// point it at a hosted project. host.docker.internal is allowed for
+// `docker compose` (BUG-25): the seed runs inside a container and reaches
+// the published Postgres port on the host.
 const host = new URL(DATABASE_URL).hostname;
-if (host !== "127.0.0.1" && host !== "localhost") {
+if (host !== "127.0.0.1" && host !== "localhost" && host !== "host.docker.internal") {
   throw new Error(
     `seed-local-locations only runs against a local database; refusing host "${host}".`,
   );

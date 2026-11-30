@@ -71,8 +71,24 @@ spends its first hour rediscovering the same dead end.
 
 ---
 
+## 2026-11-30 · S11 US-13 + BUG-24/25/26
 
+**Branch:** `s11-us-13-remove-attendee` · **Commits made:** pending push
 
+### What changed
+- `supabase/migrations/20261130202920_s11_us_13_remove_attendee.sql` — `session_removals` + host-only `remove_attendee`; `join_session` refuses removed students with `cannot_join_session`
+- `removeAttendee()` action, `RemoveAttendeeButton`, host-only Remove on `SessionRoster`
+- BUG-24: compose browser URL `127.0.0.1`, server `SUPABASE_URL=host.docker.internal`, fixed cookie name `sb-study-buddy-auth-token`
+- BUG-25: compose seeds via `host.docker.internal:54322`, installs `pg`, fails loudly; seed allows that host
+- BUG-26: Dockerfile strips `*.map` from standalone before runner copy
+
+### Uncommitted at end of session
+- (none once committed) — PR should close #157
+
+### Things the next agent should be careful about
+- Docker was off here: unit/typecheck passed; `tests/db/remove-attendee.test.ts` and a full `docker compose up` smoke were **not** run locally. CI `db` / a compose try are the first real checks.
+- `database.types.ts` was hand-edited (add `session_removals` + `remove_attendee`); regenerate with `npm run db:types` once local Supabase has the migration.
+- Do not self-resolve review threads (Nate's standing instruction).
 
 ## 2026-11-29 · #177 review fixes: staging lock and secret scoping
 

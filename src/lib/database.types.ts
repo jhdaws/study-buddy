@@ -219,6 +219,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"session_removals": {
+                  Row: {
+                    "removed_at": string,"removed_by": string,"session_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "removed_at"?: string,"removed_by": string,"session_id": string,"user_id": string
+                  }
+                  Update: {
+                    "removed_at"?: string,"removed_by"?: string,"session_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "session_removals_removed_by_fkey"
+      columns: ["removed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "session_removals_session_id_fkey"
+      columns: ["session_id"]
+isOneToOne: false
+      referencedRelation: "sessions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "session_removals_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"session_messages": {
                   Row: {
                     "author_id": string | null,"body": string,"created_at": string,"id": string,"session_id": string
@@ -398,6 +430,9 @@ isOneToOne: false
       } },
 "leave_session":
 { Args: { "session_id": string }; Returns: undefined
+                           },
+"remove_attendee":
+{ Args: { "p_session_id": string,"p_user_id": string }; Returns: undefined
                            },
 "mark_sessions_seen":
 { Args: Record<PropertyKey, never>; Returns: undefined

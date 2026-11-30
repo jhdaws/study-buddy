@@ -134,6 +134,8 @@ const RAISED_MESSAGES: Record<string, string> = {
   not_session_host: "Only the host can change or cancel this session.",
   capacity_below_roster:
     "That's fewer seats than the students already coming. Nobody is removed by an edit.",
+  // S11 (US-13): remove_attendee — host tried to remove themselves.
+  cannot_remove_self: "You can't remove yourself from the roster — cancel the session instead.",
   // SEC-05: consume_rate_limit() (*_place_lookup_rate_limit.sql, SQLSTATE
   // PT429), which createSession() calls before every place lookup.
   place_lookup_rate_limited:

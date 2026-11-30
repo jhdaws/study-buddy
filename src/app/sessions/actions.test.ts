@@ -10,6 +10,7 @@ import {
   editSession,
   joinSession,
   leaveSession,
+  removeAttendee,
   requestSession,
   sendMessage,
   withdrawRequest,
@@ -400,6 +401,62 @@ describe("leaveSession: database refusals", () => {
 
     expect(state).toEqual({ error: "As the host, you can't leave — cancel the session instead." });
     expect(cache.revalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+// removeAttendee() (S11, US-13). Authorization and the rejoin ban live in
+// remove_attendee / join_session (tests/db/remove-attendee.test.ts). These
+// check the RPC args, revalidation, and that refusals never show raw text.
+
+describe("removeAttendee: success", () => {
+  it("calls remove_attendee with the session and user ids and revalidates", async () => {
+    server.rpc.mockResolvedValue({ data: null, error: null });
+
+    const state = await removeAttendee("s1", "u2", {}, new FormData());
+
+    expect(state).toEqual({});
+    expect(server.rpc).toHaveBeenCalledWith("remove_attendee", {
+      p_session_id: "s1",
+      p_user_id: "u2",
+    });
+    expect(cache.revalidatePath).toHaveBeenCalledWith("/sessions/s1");
+    expect(cache.revalidatePath).toHaveBeenCalledWith("/sessions");
+  });
+});
+
+describe("removeAttendee: stops early", () => {
+  it("lets requireUser()'s redirect through for a signed-out student, before the RPC", async () => {
+    server.requireUser.mockRejectedValue(new Redirect("/login?next=%2Fsessions%2Fs1"));
+
+    await expect(removeAttendee("s1", "u2", {}, new FormData())).rejects.toBeInstanceOf(Redirect);
+    expect(server.rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("removeAttendee: database refusals", () => {
+  it("maps not_session_host to our own message and does not revalidate", async () => {
+    server.rpc.mockResolvedValue({
+      data: null,
+      error: { code: "P0001", message: "not_session_host" },
+    });
+
+    const state = await removeAttendee("s1", "u2", {}, new FormData());
+
+    expect(state).toEqual({ error: "Only the host can change or cancel this session." });
+    expect(cache.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("maps cannot_remove_self to our own message", async () => {
+    server.rpc.mockResolvedValue({
+      data: null,
+      error: { code: "P0001", message: "cannot_remove_self" },
+    });
+
+    const state = await removeAttendee("s1", "u1", {}, new FormData());
+
+    expect(state).toEqual({
+      error: "You can't remove yourself from the roster — cancel the session instead.",
+    });
   });
 });
 

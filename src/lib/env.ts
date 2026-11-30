@@ -23,11 +23,21 @@ function required(name: string, value: string | undefined): string {
   return value;
 }
 
-/** Supabase project URL and publishable (anon) key. Both are browser-safe. */
+/**
+ * Supabase project URL and publishable (anon) key.
+ *
+ * The browser always uses NEXT_PUBLIC_SUPABASE_URL (inlined at build time).
+ * On the server, SUPABASE_URL wins when set -- compose uses that so the
+ * container reaches Supabase at host.docker.internal while the browser
+ * bundle keeps 127.0.0.1 (BUG-24). SUPABASE_URL must never get the
+ * NEXT_PUBLIC_ prefix; that would put it in the client bundle.
+ */
 export function supabaseEnv(): { url: string; anonKey: string } {
+  // Empty string counts as unset (compose/.env often leave the key blank).
+  const serverUrl = process.env.SUPABASE_URL || undefined;
   const url = required(
-    "NEXT_PUBLIC_SUPABASE_URL",
-    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    serverUrl ? "SUPABASE_URL" : "NEXT_PUBLIC_SUPABASE_URL",
+    serverUrl ?? process.env.NEXT_PUBLIC_SUPABASE_URL,
   );
   const anonKey = required(
     "NEXT_PUBLIC_SUPABASE_ANON_KEY",

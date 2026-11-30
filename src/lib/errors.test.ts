@@ -179,6 +179,11 @@ describe("databaseErrorMessage: joining and leaving a session (S5)", () => {
       "capacity_below_roster",
       "That's fewer seats than the students already coming. Nobody is removed by an edit.",
     ],
+    // S11 (US-13): remove_attendee.
+    [
+      "cannot_remove_self",
+      "You can't remove yourself from the roster — cancel the session instead.",
+    ],
   ])("maps the raised message %j", (message, expected) => {
     expect(databaseErrorMessage({ message, code: "P0001" })).toBe(expected);
   });

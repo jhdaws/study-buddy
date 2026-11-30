@@ -18,11 +18,23 @@ afterEach(() => {
 
 describe("supabaseEnv", () => {
   it("returns the URL and key when both are set", () => {
+    vi.stubEnv("SUPABASE_URL", "");
     vi.stubEnv(URL_VAR, "https://abc123.supabase.co");
     vi.stubEnv(KEY_VAR, "sb_publishable_test");
 
     expect(supabaseEnv()).toEqual({
       url: "https://abc123.supabase.co",
+      anonKey: "sb_publishable_test",
+    });
+  });
+
+  it("prefers SUPABASE_URL when set (BUG-24 server override)", () => {
+    vi.stubEnv(URL_VAR, "http://127.0.0.1:54321");
+    vi.stubEnv("SUPABASE_URL", "http://host.docker.internal:54321");
+    vi.stubEnv(KEY_VAR, "sb_publishable_test");
+
+    expect(supabaseEnv()).toEqual({
+      url: "http://host.docker.internal:54321",
       anonKey: "sb_publishable_test",
     });
   });

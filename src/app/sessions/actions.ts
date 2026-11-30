@@ -369,6 +369,47 @@ export async function leaveSession(
 }
 
 /**
+ * Remove an attendee from a session's roster (US-13). Bind the session and
+ * the student for a form action:
+ * `useActionState(removeAttendee.bind(null, sessionId, userId), {})`.
+ *
+ * Host-only: remove_attendee (S11) rechecks auth.uid() is the host and
+ * records the removal so that student cannot rejoin. This action must never
+ * delete from session_attendees directly.
+ */
+export async function removeAttendee(
+  sessionId: string,
+  userId: string,
+  _prev: SessionActionState,
+  _formData: FormData,
+): Promise<SessionActionState> {
+  const user = await requireUser();
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("remove_attendee", {
+    p_session_id: sessionId,
+    p_user_id: userId,
+  });
+  if (error) {
+    console.error("removeAttendee: remove_attendee failed", {
+      code: error.code,
+      message: error.message,
+    });
+    logSecurityEvent({
+      event: "session_remove_refused",
+      reason: databaseErrorReason(error),
+      userId: user.id,
+      sessionId,
+    });
+    return { error: databaseErrorMessage(error) };
+  }
+
+  revalidatePath(`/sessions/${sessionId}`);
+  revalidatePath("/sessions");
+  return {};
+}
+
+/**
  * What sendMessage() hands back. Start from `{}`; `{}` again after a post,
  * when React's form reset empties the message box.
  */

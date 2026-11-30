@@ -52,7 +52,7 @@ attendee, US-14 ratings, and the message half of US-18.
 | US-11 | P1 | ✅ | As a new user, I want to fill in my academic profile (major, minor, year, current courses), so that others have context before joining. | 6 |
 | US-12 | P1 | ⬜ | As a student searching, I want to filter by building or campus zone. *(Needs rethinking: with no building list there is no zone data — ADR 0008.)* | 7 |
 | US-10 | P2 | ⬜ | As a student who joined a session, I want a reminder 30 minutes before it starts. | 8 |
-| US-13 | P2 | ⬜ | As a host, I want to remove a disruptive attendee. | 11 |
+| US-13 | P2 | 🚧 | As a host, I want to remove a disruptive attendee. | 11 |
 | US-14 | P2 | ⬜ | As a student who just finished a session, I want to rate the session and host. | 8 |
 | US-18 | **P2** | 🚧 | As a student, I want to report an inappropriate user or message. | 6 |
 | US-15 | P3 | ✅ | As a returning user, I want to see past sessions I've attended, so I can rejoin groups that worked well. | 5 |

@@ -81,11 +81,6 @@ your machine: read them at http://localhost:54324 (Mailpit). Leave the keys
 in `.env` empty; `docker-compose.yml` fills in the local stack's public demo
 values. Stop with `Ctrl-C`, then `docker compose down`.
 
-> **Known issues under Compose** (`docs/bug_database.md`): session chat and
-> the live roster can't reach the database from the browser (BUG-24), and
-> creating a session fails without a Google key (BUG-25). Both are open. The
-> path below has neither.
-
 ### For development (Node.js)
 
 Needs Node.js 22 and Docker (for the local database).
@@ -213,8 +208,6 @@ AI, are in [`CLAUDE.md`](./CLAUDE.md).
 
 What we would do next, roughly in order:
 
-- **Fix the Compose setup** (BUG-24 to BUG-26) so `docker compose up` runs
-  every feature, not only most.
 - **Sessions near me** (US-12): filter by distance instead of the campus
   zones the old building list would have given us.
 - **Ratings** (US-14): rate a session and its host afterwards.

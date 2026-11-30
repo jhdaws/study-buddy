@@ -40,6 +40,8 @@ export type SecurityEventName =
   | "sign_in_link_failed"
   // joinSession(): join_session refused (session_full, already_joined, ...).
   | "session_join_refused"
+  // removeAttendee() (US-13): host remove refused (not_session_host, ...).
+  | "session_remove_refused"
   // createSession(): the place, get_or_create_course or create_session refused.
   | "session_create_refused"
   // editSession() / cancelSession() (US-09): refused -- not_session_host is
