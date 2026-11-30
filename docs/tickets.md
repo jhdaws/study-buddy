@@ -33,8 +33,8 @@ documentation ticket (D8 to D13). The Must-have (P0) story issues carry the
 | S13 | US-12 sessions near me (stretch) | Nate | #160 | 12/6 |
 | D8 | Hosting ADR and deployment diagram | Jack | #161 | 11/20 |
 | D9 | `docs/ops/RUNBOOK.md` — merged (#178) | Jack | #162 | 12/6 |
-| D10 | README a stranger can follow — PR #180 open, `s5-d10-readme`; grader accounts and screenshots are placeholders | Jack | #163 | 12/8 |
-| D11 | Release pipeline stage diagram | Jack | #164 | 12/8 |
+| D10 | README a stranger can follow — merged (#180); grader accounts and screenshots are placeholders | Jack | #163 | 12/8 |
+| D11 | Release pipeline stage diagram — PR #181 open, `s5-d11-pipeline-diagram`, with the report's screenshot list | Jack | #164 | 12/8 |
 | D12 | Five most complex functions | Moses | #165 | 12/8 |
 | D13 | Sprint 5 report and AI log | Jack | #166 | 12/8 |
 | D14 | Release video | Moses | #167 | 12/8 |

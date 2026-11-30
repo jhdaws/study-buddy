@@ -113,10 +113,32 @@ describe("deploy.yml and vercel.json", () => {
     expect(head).toContain("cancel-in-progress: false");
   });
 
+  it("fails the production job when /api/health is down or serves another commit", () => {
+    const production = deploy.slice(deploy.indexOf("\n  production:"));
+    const check = production.slice(production.indexOf("- name: Production answers"));
+    expect(check).toContain('"$PRODUCTION_URL/api/health"');
+    expect(check).toContain("--fail");
+    expect(check).toMatch(/if \[ "\$commit" != "\$GITHUB_SHA" \]; then[\s\S]*?exit 1/);
+  });
+
   it("never deploys to production from the staging job", () => {
     const staging = deploy.slice(deploy.indexOf("\n  staging:"), deploy.indexOf("\n  smoke:"));
     expect(staging).toContain("--environment=preview");
     expect(staging).not.toContain("--prod");
+  });
+});
+
+describe("docs/deployment.md stage diagram (D11)", () => {
+  const doc = read("docs/deployment.md");
+  const start = doc.indexOf("## Release pipeline, stage by stage");
+  const diagram = doc.slice(doc.indexOf("```mermaid", start), doc.indexOf("```\n", doc.indexOf("```mermaid", start) + 10));
+  const workflows = read(".github/workflows/ci.yml") + read(".github/workflows/deploy.yml");
+
+  it("draws only jobs that exist in ci.yml and deploy.yml", () => {
+    for (const job of ["verify", "db", "e2e", "security", "docker", "staging", "smoke", "record-smoke", "release-gate", "production"]) {
+      expect(diagram).toContain(job);
+      expect(workflows).toMatch(new RegExp(`^  ${job}:$`, "m"));
+    }
   });
 });
 
