@@ -3,7 +3,7 @@
 Where Study Buddy runs, and how a change gets from a pull request to
 students. The reasons are in [ADR 0012](./adr/0012-hosting-and-release.md).
 The step-by-step operations (deploy, promote, roll back, where the logs are)
-will be in `docs/ops/RUNBOOK.md` (D9, #162).
+are in [`docs/ops/RUNBOOK.md`](./ops/RUNBOOK.md) (D9, #162).
 
 > **Status (2026-11-27):** the pipeline is written (V3, #149:
 > `.github/workflows/deploy.yml`, `vercel.json`) but is a no-op until the
@@ -122,7 +122,7 @@ flowchart TB
         tag["git push origin v1.0.0"] --> gate{"release-gate<br/>on main? · smoke green? ·<br/>tag = package.json?"}
         gate -- "pre-release (v1.0.0-rc1)" --> stop["stops here:<br/>freeze marker"]
         gate -- "v1.0.0" --> approve{"production environment<br/>a teammate other than<br/>the tagger approves"}
-        approve --> prod["production<br/>migrations → vercel build --prod →<br/>vercel deploy --prod → GET /login"]
+        approve --> prod["production<br/>migrations → vercel build --prod →<br/>vercel deploy --prod → GET /api/health"]
     end
 
     subgraph ops["4 · After release (RUNBOOK.md)"]
