@@ -9,11 +9,11 @@ in [`RUNBOOK.md`](./RUNBOOK.md); this is only the order of things.
 A pre-release tag goes through the release gate and stops there: it marks
 the freeze commit as checked on staging and deploys nothing to production.
 
-**1. Everything for the freeze has merged.** Check each on GitHub (PR numbers as of 2026-11-29; re-check the [open PRs](https://github.com/jhdaws/study-buddy/pulls) on the day):
+**1. Everything for the freeze has merged.** Check each on GitHub (PR numbers as of 2026-11-30; re-check the [open PRs](https://github.com/jhdaws/study-buddy/pulls) on the day):
 
 | Ticket | Issue | PR |
 | --- | --- | --- |
-| V3 staging and production | #149 | #177 |
+| V3 staging and production | #149 | #177 (merged 11/30) |
 | V4 smoke tests | #150 | *(none yet)* |
 | V5 `/api/health` | #151 | #182 (merged 11/29) |
 | V6 structured logs | #152 | #183 |
@@ -21,7 +21,7 @@ the freeze commit as checked on staging and deploys nothing to production.
 | P5 US-18 report a chat message | #156 | #184 |
 | S11 US-13 remove an attendee | #157 | *(none yet)* |
 | N2 US-10 reminder | #158 | *(none yet)* |
-| D9 runbook | #162 | #178 |
+| D9 runbook | #162 | #178 (merged 11/30) |
 | D12 complexity | #165 | #186 |
 | V9 CHANGELOG | #155 | #179 |
 | BUG-24 to BUG-26 (compose and image) | *(to open, Nate)* | *(none yet)* |
