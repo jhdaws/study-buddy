@@ -1,0 +1,126 @@
+# One-off ops job for V4 (#150): create/update the staging smoke account.
+# Not part of the app — delete this workflow (and branch) after a green run.
+name: Ops · create staging smoke user
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  create:
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 5
+    steps:
+      - name: Create or update smoke.v4@vanderbilt.edu on staging
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: ${{ vars.SUPABASE_PROJECT_ID }}
+          SMOKE_EMAIL: ${{ secrets.SMOKE_TEST_EMAIL }}
+          SMOKE_PASSWORD: ${{ secrets.SMOKE_TEST_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in SUPABASE_ACCESS_TOKEN PROJECT_REF SMOKE_EMAIL SMOKE_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing $name"
+              exit 1
+            fi
+          done
+
+          keys=$(curl -fsS \
+            -H "Authorization: Bearer ${SUPABASE_ACCESS_TOKEN}" \
+            "https://api.supabase.com/v1/projects/${PROJECT_REF}/api-keys")
+
+          SERVICE_ROLE=$(printf '%s' "$keys" | node -e '
+            const keys = JSON.parse(require("fs").readFileSync(0, "utf8"));
+            const row = keys.find((k) => k.name === "service_role")
+              || keys.find((k) => k.name === "secret");
+            if (!row?.api_key) {
+              console.error("No service_role/secret key in Management API reply");
+              process.exit(1);
+            }
+            process.stdout.write(row.api_key);
+          ')
+
+          export SERVICE_ROLE
+          node <<'NODE'
+          const ref = process.env.PROJECT_REF;
+          const email = process.env.SMOKE_EMAIL;
+          const password = process.env.SMOKE_PASSWORD;
+          const key = process.env.SERVICE_ROLE;
+          const base = `https://${ref}.supabase.co`;
+          const headers = {
+            apikey: key,
+            Authorization: `Bearer ${key}`,
+            "Content-Type": "application/json",
+          };
+
+          async function main() {
+            const listRes = await fetch(`${base}/auth/v1/admin/users?per_page=200`, { headers });
+            if (!listRes.ok) {
+              throw new Error(`listUsers ${listRes.status}: ${await listRes.text()}`);
+            }
+            const listed = await listRes.json();
+            const users = listed.users || listed;
+            const existing = (Array.isArray(users) ? users : []).find(
+              (u) => (u.email || "").toLowerCase() === email.toLowerCase(),
+            );
+
+            let userId;
+            if (existing) {
+              const res = await fetch(`${base}/auth/v1/admin/users/${existing.id}`, {
+                method: "PUT",
+                headers,
+                body: JSON.stringify({
+                  password,
+                  email_confirm: true,
+                  user_metadata: { ...(existing.user_metadata || {}), has_password: true },
+                }),
+              });
+              if (!res.ok) throw new Error(`updateUser ${res.status}: ${await res.text()}`);
+              const body = await res.json();
+              userId = body.id || body.user?.id || existing.id;
+              console.log("updated_existing_user=yes");
+            } else {
+              const res = await fetch(`${base}/auth/v1/admin/users`, {
+                method: "POST",
+                headers,
+                body: JSON.stringify({
+                  email,
+                  password,
+                  email_confirm: true,
+                  user_metadata: { has_password: true },
+                }),
+              });
+              if (!res.ok) throw new Error(`createUser ${res.status}: ${await res.text()}`);
+              const body = await res.json();
+              userId = body.id || body.user?.id;
+              if (!userId) throw new Error("createUser reply missing id");
+              console.log("created_user=yes");
+            }
+
+            const profileRes = await fetch(
+              `${base}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}`,
+              {
+                method: "PATCH",
+                headers: {
+                  ...headers,
+                  Prefer: "return=minimal",
+                },
+                body: JSON.stringify({ display_name: "Smoke Test" }),
+              },
+            );
+            if (!profileRes.ok) {
+              throw new Error(`profile update ${profileRes.status}: ${await profileRes.text()}`);
+            }
+            console.log("display_name_set=yes");
+            console.log("ready_for_password_sign_in=yes");
+          }
+
+          main().catch((err) => {
+            console.error(String(err && err.message ? err.message : err));
+            process.exit(1);
+          });
+          NODE
