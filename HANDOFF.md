@@ -74,6 +74,23 @@ spends its first hour rediscovering the same dead end.
 
 
 
+## 2026-11-29 · #177 review fixes: staging lock and secret scoping
+
+**Branch:** `s5-v3-staging-production` (PR #177) · **Commits made:** this commit
+
+### What changed
+- `.github/workflows/deploy.yml`: a workflow-level `concurrency` group replaces the `staging` job's own lock, so a second merge can no longer re-alias staging while the first commit's smoke tests run. A tag gets its own group, and a red CI run gets a unique one, so neither can replace a waiting deploy.
+- `deploy.yml`, `push-migrations.yml`: `VERCEL_TOKEN`, `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_PASSWORD` are now step env on the steps that use them, never job env, so `npm ci` cannot read them. `github.ref_name` reaches the shell through `env`.
+- `src/lib/release-pipeline.test.ts`: two tests pin both rules.
+
+### Open questions for the user
+- `scripts/release-gate.mjs` wants the tag to equal `package.json` exactly, so v1.0.0 cannot be the rc1 commit. Either compare without the `-rc` suffix, or put a second version bump in the release checklist (#179). Decide before 12/6.
+
+### Things the next agent should be careful about
+- With the whole-run lock, GitHub keeps one waiting run and replaces it with any newer one. After a burst of merges, only the newest commit reaches staging and gets a "staging smoke" status. Tag a commit that has one.
+- Not done (a nit from the review): in `production`, migrations still run before `vercel build`. Reordering them is safe only if the build never reads the database.
+- Reviews of #182 to #186 were posted on 2026-11-29 (#182 has since merged). The suggested merge order is in the project thread, not in the repo.
+
 ## 2026-11-27 · Jack's Sprint 5 tickets: V3, D9, V9, D10, D11 as PRs; report, notes and slides drafted
 
 **Branches:** `s5-v3-staging-production` (#177, from `main` at `0e53f9d`); stacked on it: `s5-d9-runbook` (#178), `s5-d10-readme` (#180), `s5-d11-pipeline-diagram` (#181); from `main`: `s5-v9-changelog` (#179). This entry is on `s5-docs-state-nov27` (#176). **Commits made:** those PRs. Nothing merged, no tag pushed, no issue opened.
