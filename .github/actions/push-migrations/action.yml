@@ -4,7 +4,8 @@ description: >-
   project. The caller checks out the commit, runs `npm ci` (the Supabase CLI
   is a devDependency, pinned by package-lock.json), and sets
   SUPABASE_PROJECT_ID, SUPABASE_ACCESS_TOKEN and, optionally,
-  SUPABASE_DB_PASSWORD in the job's env from its GitHub environment.
+  SUPABASE_DB_PASSWORD from its GitHub environment, on this step's env
+  rather than the job's, so `npm ci` never sees them (deploy.yml).
 
 # A composite action rather than only the reusable workflow
 # (push-migrations.yml) so that deploy.yml can run migrations and the Vercel
