@@ -10,12 +10,16 @@ name: Smoke tests
 #            sha       the commit deployed there
 #   result   the job fails if the deploy is broken. That is all deploy.yml reads.
 #   secrets  the job runs in the `staging` environment, so it sees that
-#            environment's secrets: VERCEL_AUTOMATION_BYPASS_SECRET (staging is
-#            a Preview deployment, behind Vercel's login -- send it as the
-#            x-vercel-protection-bypass header, plus
-#            x-vercel-set-bypass-cookie: true for a browser), and whatever V4
-#            adds for the staging test account (e.g. SMOKE_TEST_EMAIL,
-#            SMOKE_TEST_PASSWORD).
+#            environment's secrets: whatever V4 adds for the staging test
+#            account (e.g. SMOKE_TEST_EMAIL, SMOKE_TEST_PASSWORD), and,
+#            optionally, VERCEL_AUTOMATION_BYPASS_SECRET.
+#   access   staging is public: Vercel Deployment Protection is off for the
+#            whole project since 2026-11-30 (on Hobby it cannot let in team
+#            members who are not on a paid seat; SEC-18). If it is ever turned
+#            back on, set VERCEL_AUTOMATION_BYPASS_SECRET in the `staging`
+#            environment and send it as the x-vercel-protection-bypass header
+#            (plus x-vercel-set-bypass-cookie: true for a browser), as the
+#            placeholder below does. Without it, send no header.
 #
 # V4 replaces the placeholder with the three Playwright checks in #150:
 # /api/health says the database is reachable, the staging account signs in,
@@ -50,12 +54,15 @@ jobs:
       # nothing more.
       - name: Staging serves the sign-in page (placeholder for V4)
         run: |
-          if [ -z "$BYPASS" ]; then
-            echo "::error::The staging environment has no VERCEL_AUTOMATION_BYPASS_SECRET; staging is behind Vercel's login."
-            exit 1
-          fi
+          # Only if Deployment Protection is back on (see "access" above).
+          bypass=()
+          [ -n "$BYPASS" ] && bypass=(-H "x-vercel-protection-bypass: $BYPASS")
           status=$(curl --silent --show-error --location --max-time 30 --retry 3 --retry-delay 5 \
-            -H "x-vercel-protection-bypass: $BYPASS" \
+            "${bypass[@]}" \
             -o /dev/null -w '%{http_code}' "${{ inputs.base_url }}/login")
           echo "GET ${{ inputs.base_url }}/login -> $status (commit ${{ inputs.sha }})"
+          if [ "$status" = "401" ] || [ "$status" = "403" ]; then
+            echo "::error::Staging answered $status: Vercel Deployment Protection is on. Turn it off, or set VERCEL_AUTOMATION_BYPASS_SECRET in the staging environment (docs/ops/RUNBOOK.md)."
+            exit 1
+          fi
           [ "$status" = "200" ] || { echo "::error::Staging answered $status, not 200."; exit 1; }
