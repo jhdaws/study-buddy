@@ -331,8 +331,20 @@ jobs:
           echo "### Production: $RELEASE_TAG" >> "$GITHUB_STEP_SUMMARY"
           echo "Commit \`$GITHUB_SHA\`, deployment $url. To undo: docs/ops/RUNBOOK.md, \"Roll back\"." >> "$GITHUB_STEP_SUMMARY"
 
-      # Production is not behind Vercel's login, so no bypass is needed. A
-      # deeper check is V4's to add; this catches a deploy that serves nothing.
+      # Production is not behind Vercel's login, so no bypass is needed.
+      # /api/health (V5, #151) answers 503 when the database does not, and
+      # names the commit it runs, so this fails on a dead database and on a
+      # domain still pointing at the old deployment (e.g. after an Instant
+      # Rollback, until `vercel promote`: docs/ops/RUNBOOK.md).
       - name: Production answers
         if: vars.PRODUCTION_URL != ''
-        run: curl --fail --silent --show-error --location --max-time 30 --retry 3 --retry-delay 5 "${{ vars.PRODUCTION_URL }}/login" -o /dev/null
+        env:
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+        run: |
+          body=$(curl --fail --silent --show-error --location --max-time 30 --retry 3 --retry-delay 5 "$PRODUCTION_URL/api/health")
+          echo "$body"
+          commit=$(echo "$body" | jq -r '.commit')
+          if [ "$commit" != "$GITHUB_SHA" ]; then
+            echo "::error::$PRODUCTION_URL serves commit $commit, not $GITHUB_SHA"
+            exit 1
+          fi
