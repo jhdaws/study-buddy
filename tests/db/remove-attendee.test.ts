@@ -152,16 +152,40 @@ describe("session_removals grants", () => {
 });
 
 describe("remove_attendee (S11, US-13)", () => {
-  it("rejects when no one is signed in", async () => {
+  it("refuses anon with permission denied (no EXECUTE grant)", async () => {
     const host = await createStudent("Host");
     const student = await createStudent("Student");
     const sessionId = await hostSession(host);
     await joinSession(student, sessionId);
 
+    // asUser(null) is SET ROLE anon — the grant never lets the call in, so
+    // the body never raises not_signed_in (same pattern as BUG-08 / N1).
     const result = await asUser(null, () =>
       attempt("select public.remove_attendee($1, $2)", [sessionId, student]),
     );
-    expect(result.error?.message).toMatch(/not_signed_in/);
+    expect(result.error?.code).toBe("42501");
+    expect(result.error?.message).toMatch(/permission denied for function remove_attendee/);
+  });
+
+  it("rejects authenticated with no JWT (auth.uid() null) as not_signed_in", async () => {
+    const host = await createStudent("Host");
+    const student = await createStudent("Student");
+    const sessionId = await hostSession(host);
+    await joinSession(student, sessionId);
+
+    await db.query("set local role authenticated");
+    await db.query("select set_config('request.jwt.claims', $1, true)", [
+      JSON.stringify({ role: "authenticated" }),
+    ]);
+    try {
+      const result = await attempt("select public.remove_attendee($1, $2)", [
+        sessionId,
+        student,
+      ]);
+      expect(result.error?.message).toMatch(/not_signed_in/);
+    } finally {
+      await db.query("reset role");
+    }
   });
 
   it("rejects a non-host", async () => {
