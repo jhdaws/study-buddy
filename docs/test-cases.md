@@ -229,3 +229,9 @@ evidence are in [`security/findings.md`](./security/findings.md).
   staging deploy:* that `APP_COMMIT_SHA`, set by `deploy.yml` on the
   deployment, reaches the function at run time (V3 flags this as unchecked);
   if it does not, `commit` is `null` and the body says so.
+
+- **V9 (#155), changelog and version.** *Verified* by `src/lib/changelog.test.ts`:
+  `CHANGELOG.md` keeps an `[Unreleased]` section, dates every numbered
+  version, and mentions `package.json`'s version (mutation-checked: a version
+  missing from the changelog fails it). *Not verified:* that each line matches
+  what students see; it was written from merged PR titles and the backlog.
