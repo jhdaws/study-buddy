@@ -74,6 +74,21 @@ spends its first hour rediscovering the same dead end.
 
 
 
+## 2026-11-30 · V4 staging smoke account secrets (ops)
+
+**Branch:** `ops/v4-create-smoke-user` (PR #190) · **Commits made:** workflow only
+
+### What changed
+- GitHub Environment `staging`: added secrets `SMOKE_TEST_EMAIL` and `SMOKE_TEST_PASSWORD` (for `smoke.v4@vanderbilt.edu`). Values are only in Actions secrets.
+- Temporary workflow `.github/workflows/ops-create-smoke-user.yml` creates/updates that Auth user + `profiles.display_name` + `has_password` via Management API + Auth Admin. Needs to be on `main` before `workflow_dispatch` works.
+
+### Bypass
+- Staging host answers 200 without bypass; `VERCEL_AUTOMATION_BYPASS_SECRET` still set. Main smoke placeholder still requires it until #189 merges.
+
+### Open
+- Merge #190, run the ops workflow once, then delete the workflow. Auth user not created until that run succeeds.
+- Full notes: https://github.com/jhdaws/study-buddy/issues/150#issuecomment-7295539385
+
 ## 2026-11-29 · #177 review fixes: staging lock and secret scoping
 
 **Branch:** `s5-v3-staging-production` (PR #177) · **Commits made:** this commit
