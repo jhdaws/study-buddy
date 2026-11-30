@@ -219,6 +219,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"session_messages": {
+                  Row: {
+                    "author_id": string | null,"body": string,"created_at": string,"id": string,"session_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_id"?: string | null,"body": string,"created_at"?: string,"id"?: string,"session_id": string
+                  }
+                  Update: {
+                    "author_id"?: string | null,"body"?: string,"created_at"?: string,"id"?: string,"session_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "session_messages_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "session_messages_session_id_fkey"
+      columns: ["session_id"]
+isOneToOne: false
+      referencedRelation: "sessions"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"session_removals": {
                   Row: {
                     "removed_at": string,"removed_by": string,"session_id": string,"user_id": string
@@ -248,32 +274,6 @@ isOneToOne: false
       columns: ["user_id"]
 isOneToOne: false
       referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"session_messages": {
-                  Row: {
-                    "author_id": string | null,"body": string,"created_at": string,"id": string,"session_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "author_id"?: string | null,"body": string,"created_at"?: string,"id"?: string,"session_id": string
-                  }
-                  Update: {
-                    "author_id"?: string | null,"body"?: string,"created_at"?: string,"id"?: string,"session_id"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "session_messages_author_id_fkey"
-      columns: ["author_id"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "session_messages_session_id_fkey"
-      columns: ["session_id"]
-isOneToOne: false
-      referencedRelation: "sessions"
       referencedColumns: ["id"]
     }
                   ]
@@ -431,9 +431,6 @@ isOneToOne: false
 "leave_session":
 { Args: { "session_id": string }; Returns: undefined
                            },
-"remove_attendee":
-{ Args: { "p_session_id": string,"p_user_id": string }; Returns: undefined
-                           },
 "mark_sessions_seen":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -447,6 +444,9 @@ isOneToOne: false
                            },
 "normalize_department_code":
 { Args: { "raw": string }; Returns: string
+                           },
+"remove_attendee":
+{ Args: { "p_session_id": string,"p_user_id": string }; Returns: undefined
                            },
 "update_session":
 { Args: { "p_capacity": number,"p_course_id": string,"p_ends_at": string,"p_location_id": string,"p_location_label": string,"p_room": string,"p_session_id": string,"p_starts_at": string,"p_topic": string }; Returns: {
