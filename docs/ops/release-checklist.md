@@ -14,7 +14,7 @@ the freeze commit as checked on staging and deploys nothing to production.
 | Ticket | Issue | PR |
 | --- | --- | --- |
 | V3 staging and production | #149 | #177 (merged 11/30) |
-| V4 smoke tests | #150 | *(none yet)* |
+| V4 smoke tests | #150 | branch `v4-playwright-smoke` (open when pushed) |
 | V5 `/api/health` | #151 | #182 (merged 11/29) |
 | V6 structured logs | #152 | #183 |
 | V7 Sentry and uptime check | #153 | #185 |

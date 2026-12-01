@@ -53,8 +53,9 @@ Nothing to do by hand. It happens on every merge to `main`.
    `staging` job: migrations to the staging database, then `vercel build` and
    `vercel deploy` with the Preview settings, then the staging URL is pointed
    at the new deployment.
-3. `smoke` runs `smoke-tests.yml` against the staging URL. *(Until V4 lands
-   this is one request to `/login`.)*
+3. `smoke` runs `smoke-tests.yml` against the staging URL: Playwright checks
+   `/api/health`, signs in with the staging smoke account, and creates a
+   session (V4, #150).
 4. `record-smoke` puts a **staging smoke** status (green or red) on the
    commit. You can see it next to the commit on GitHub.
 

@@ -1,29 +1,27 @@
 name: Smoke tests
 
-# The hook V4 (#150, Tapan) plugs into. deploy.yml calls this after every
-# staging deploy; its result becomes the "staging smoke" commit status, and a
-# v* tag on a commit without a green one cannot reach production
-# (scripts/release-gate.mjs).
+# Called by deploy.yml after every staging deploy (V4, #150). Its result
+# becomes the "staging smoke" commit status; a v* tag on a commit without a
+# green one cannot reach production (scripts/release-gate.mjs).
 #
-# The contract -- keep it when replacing the placeholder job below:
+# The contract:
 #   inputs   base_url  the staging URL, e.g. https://study-buddy-staging-….vercel.app
 #            sha       the commit deployed there
-#   result   the job fails if the deploy is broken. That is all deploy.yml reads.
-#   secrets  the job runs in the `staging` environment, so it sees that
-#            environment's secrets: whatever V4 adds for the staging test
-#            account (e.g. SMOKE_TEST_EMAIL, SMOKE_TEST_PASSWORD), and,
-#            optionally, VERCEL_AUTOMATION_BYPASS_SECRET.
+#   result   the job fails if any check fails. That is all deploy.yml reads.
+#   secrets  the job runs in the `staging` environment:
+#            SMOKE_TEST_EMAIL, SMOKE_TEST_PASSWORD (required), and optionally
+#            VERCEL_AUTOMATION_BYPASS_SECRET.
 #   access   staging is public: Vercel Deployment Protection is off for the
 #            whole project since 2026-11-30 (on Hobby it cannot let in team
 #            members who are not on a paid seat; SEC-18). If it is ever turned
 #            back on, set VERCEL_AUTOMATION_BYPASS_SECRET in the `staging`
-#            environment and send it as the x-vercel-protection-bypass header
-#            (plus x-vercel-set-bypass-cookie: true for a browser), as the
-#            placeholder below does. Without it, send no header.
+#            environment; the reachability step and Playwright then send it as
+#            x-vercel-protection-bypass (plus x-vercel-set-bypass-cookie: true
+#            for the browser). Without it, no bypass header is sent.
 #
-# V4 replaces the placeholder with the three Playwright checks in #150:
+# The three Playwright checks (tests/smoke/, playwright.smoke.config.ts):
 # /api/health says the database is reachable, the staging account signs in,
-# and a session it creates is stored.
+# and a session it creates is stored on the session page.
 
 on:
   workflow_call:
@@ -43,18 +41,23 @@ permissions:
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     environment: staging
     env:
       BYPASS: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+      PLAYWRIGHT_BASE_URL: ${{ inputs.base_url }}
+      SMOKE_TEST_EMAIL: ${{ secrets.SMOKE_TEST_EMAIL }}
+      SMOKE_TEST_PASSWORD: ${{ secrets.SMOKE_TEST_PASSWORD }}
+      VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
 
     steps:
-      # PLACEHOLDER until V4: one request, so the pipeline and its gate can be
-      # tested end to end. It proves the deploy serves the sign-in page and
-      # nothing more.
-      - name: Staging serves the sign-in page (placeholder for V4)
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.sha }}
+
+      # Optional bypass: only when Deployment Protection is back on (see "access").
+      - name: Staging is reachable
         run: |
-          # Only if Deployment Protection is back on (see "access" above).
           bypass=()
           [ -n "$BYPASS" ] && bypass=(-H "x-vercel-protection-bypass: $BYPASS")
           status=$(curl --silent --show-error --location --max-time 30 --retry 3 --retry-delay 5 \
@@ -66,3 +69,41 @@ jobs:
             exit 1
           fi
           [ "$status" = "200" ] || { echo "::error::Staging answered $status, not 200."; exit 1; }
+
+      - name: Smoke account secrets are set
+        run: |
+          missing=0
+          for name in SMOKE_TEST_EMAIL SMOKE_TEST_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The staging environment has no $name."
+              missing=1
+            fi
+          done
+          [ "$missing" = "0" ]
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Same as ci.yml's e2e job: no --with-deps; the runner already has the
+      # libraries Chromium needs, and apt mirrors have stalled the job before.
+      - name: Install Chromium
+        timeout-minutes: 5
+        run: npx playwright install chromium
+
+      - name: Playwright smoke checks (V4)
+        run: npm run test:smoke
+
+      - name: Upload the Playwright report and traces
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: smoke-playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
