@@ -71,6 +71,16 @@ export async function signInWithPassword(
   await expect(page).not.toHaveURL(/\/login\/(name|password)/);
 }
 
+/** True when `urlString` is Places Autocomplete (New) on Google's host. */
+function isPlacesAutocompleteUrl(urlString: string): boolean {
+  try {
+    const url = new URL(urlString);
+    return url.hostname === "places.googleapis.com" && url.pathname.endsWith(":autocomplete");
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Choose a place on the create form. Staging without Google keys shows the
  * fixture <select> (e2e path). With Maps keys it shows Places Autocomplete.
@@ -87,12 +97,62 @@ export async function choosePlace(page: Page): Promise<void> {
   // Places Autocomplete (New): type a campus building and pick a suggestion.
   // Scope to the picker's listbox — bare getByRole("option") also matches
   // hidden <option>s in Department / other <select>s on the same form.
-  await place.fill("Featheringill");
-  const suggestion = page
-    .getByRole("listbox", { name: "Suggestions near campus" })
-    .getByRole("option")
-    .first();
-  await expect(suggestion).toBeVisible({ timeout: 20_000 });
-  await suggestion.click();
-  await expect(page.getByLabel("Location name")).not.toHaveValue("");
+  // GitHub-hosted runners often get an empty Autocomplete reply against the
+  // same staging deploy that works from a laptop (Deploy #10/#11). Retry real
+  // Google first; if that still yields nothing, fulfill Autocomplete with the
+  // known Featheringill place id so create_session still goes through
+  // resolvePlace() on the server (not a fixture id).
+  const listbox = page.getByRole("listbox", { name: "Suggestions near campus" });
+  const featheringillId = "ChIJQVdfNb1mZIgRoCFoSaNt4Do";
+  const matchAutocomplete = (url: URL) =>
+    url.hostname === "places.googleapis.com" && url.pathname.endsWith(":autocomplete");
+
+  const pickSuggestion = async (query: string): Promise<void> => {
+    await place.click();
+    await place.fill("");
+    const responsePromise = page
+      .waitForResponse((res) => isPlacesAutocompleteUrl(res.url()), { timeout: 25_000 })
+      .catch(() => null);
+    await place.pressSequentially(query, { delay: 40 });
+    await responsePromise;
+    const suggestion = listbox.getByRole("option").first();
+    await expect(suggestion).toBeVisible({ timeout: 15_000 });
+    await suggestion.click();
+    await expect(page.getByLabel("Location name")).not.toHaveValue("");
+  };
+
+  for (const query of ["Featheringill", "Central Library", "Kirkland Hall"]) {
+    try {
+      await pickSuggestion(query);
+      return;
+    } catch {
+      // try the next query
+    }
+  }
+
+  await page.route(matchAutocomplete, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        suggestions: [
+          {
+            placePrediction: {
+              placeId: featheringillId,
+              text: { text: "Featheringill Hall" },
+              structuredFormat: {
+                mainText: { text: "Featheringill Hall" },
+                secondaryText: { text: "24th Avenue South, Nashville, TN, USA" },
+              },
+            },
+          },
+        ],
+      }),
+    });
+  });
+  try {
+    await pickSuggestion("Featheringill");
+  } finally {
+    await page.unroute(matchAutocomplete);
+  }
 }
