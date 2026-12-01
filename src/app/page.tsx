@@ -6,6 +6,8 @@
  *   Signed out: what Study Buddy is, how it works, sign in.
  *   Signed in, top to bottom:
  *     - a greeting and one line of campus status
+ *     - "Starting soon" (N2, US-10): on their roster (hosting or going),
+ *       starting within 30 minutes, not yet shown
  *     - "Your upcoming sessions": open, not ended, on their roster (hosting
  *       or going), soonest first
  *     - "New in your courses" (N1, US-17): created since their last visit
@@ -35,6 +37,7 @@ import { BUTTON_ON_DARK, SECTION_TITLE } from "@/components/ui/styles";
 import { isAccountDeletedNotice } from "@/lib/account";
 import { listNewSessionsInMyCourses } from "@/lib/course-notifications";
 import { getProfile } from "@/lib/profiles";
+import { listDueSessionReminders, type DueSessionReminder } from "@/lib/session-reminders";
 import {
   listMySessions,
   listPastSessions,
@@ -65,22 +68,27 @@ export default async function HomePage({
   }
 
   // In parallel, and each on its own: one failed read drops one section.
-  const [displayName, sessions, newSessions, mine, past, profile, requests] = await Promise.all([
-    fetchDisplayName(supabase, user.id).catch(() => null),
-    listSessions().catch(() => null),
-    // Missing enrolment data, or any other failure, just means no nudge.
-    listNewSessionsInMyCourses().catch(() => []),
-    listMySessions(user.id).catch(() => [] as MySession[]),
-    listPastSessions(user.id).catch(() => [] as PastSession[]),
-    getProfile(user.id).catch(() => null),
-    listStudyRequests().catch(() => [] as StudyRequestGroup[]),
-  ]);
+  const [displayName, sessions, newSessions, dueReminders, mine, past, profile, requests] =
+    await Promise.all([
+      fetchDisplayName(supabase, user.id).catch(() => null),
+      listSessions().catch(() => null),
+      // Missing enrolment data, or any other failure, just means no nudge.
+      listNewSessionsInMyCourses().catch(() => []),
+      // N2/US-10: a failed read just means no reminder shown this time --
+      // nothing was marked seen, so it is tried again on the next render.
+      listDueSessionReminders().catch(() => [] as DueSessionReminder[]),
+      listMySessions(user.id).catch(() => [] as MySession[]),
+      listPastSessions(user.id).catch(() => [] as PastSession[]),
+      getProfile(user.id).catch(() => null),
+      listStudyRequests().catch(() => [] as StudyRequestGroup[]),
+    ]);
 
   return (
     <HomeSignedIn
       displayName={displayName}
       sessions={sessions}
       newSessions={newSessions}
+      dueReminders={dueReminders}
       mine={mine}
       past={past}
       courses={profile?.courses ?? []}

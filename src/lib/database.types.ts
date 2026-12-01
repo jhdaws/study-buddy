@@ -195,14 +195,14 @@ isOneToOne: false
                   ]
                 },"session_attendees": {
                   Row: {
-                    "joined_at": string,"session_id": string,"user_id": string
+                    "joined_at": string,"reminder_shown_at": string | null,"session_id": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "joined_at"?: string,"session_id": string,"user_id": string
+                    "joined_at"?: string,"reminder_shown_at"?: string | null,"session_id": string,"user_id": string
                   }
                   Update: {
-                    "joined_at"?: string,"session_id"?: string,"user_id"?: string
+                    "joined_at"?: string,"reminder_shown_at"?: string | null,"session_id"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -333,6 +333,9 @@ isOneToOne: false
 "consume_rate_limit":
 { Args: { "p_bucket": string }; Returns: number
                            },
+"count_due_session_reminders":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "count_new_sessions_in_my_courses":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
@@ -378,6 +381,11 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"due_session_reminders":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "ends_at": string,"location_label": string,"session_id": string,"starts_at": string,"topic": string
+            }[]
+                           },
 "get_or_create_course":
 { Args: { "p_course_number": string,"p_department_code": string }; Returns: string
                            },

@@ -20,6 +20,7 @@ import {
 import type { NewCourseSession } from "@/lib/course-notifications";
 import { campusDayOffset, formatCourseCode, formatSessionTime, isInProgress } from "@/lib/format";
 import { formatCourseParam } from "@/lib/session-course";
+import type { DueSessionReminder } from "@/lib/session-reminders";
 import type { CourseLabel, MySession, PastSession, SessionListItem } from "@/lib/sessions";
 import type { StudyRequestGroup } from "@/lib/study-requests";
 
@@ -52,6 +53,7 @@ export default function HomeSignedIn({
   displayName,
   sessions,
   newSessions,
+  dueReminders,
   mine,
   past,
   courses,
@@ -61,6 +63,7 @@ export default function HomeSignedIn({
   displayName: string | null;
   sessions: SessionListItem[] | null;
   newSessions: NewCourseSession[];
+  dueReminders: DueSessionReminder[];
   mine: MySession[];
   past: PastSession[];
   courses: CourseLabel[];
@@ -94,6 +97,30 @@ export default function HomeSignedIn({
       </div>
 
       <div className="flex flex-col gap-8">
+        {dueReminders.length > 0 && (
+          <section aria-labelledby="home-starting-soon">
+            <h2 id="home-starting-soon" className={`${SECTION_TITLE} mb-2`}>
+              Starting soon
+            </h2>
+            <ul className={`${PANEL} divide-y divide-line`}>
+              {dueReminders.map((reminder) => (
+                <li key={reminder.sessionId}>
+                  <Link
+                    href={`/sessions/${reminder.sessionId}`}
+                    className="flex min-h-11 flex-col gap-0.5 px-4 py-3 hover:bg-paper"
+                  >
+                    <span className="text-[15px] font-semibold text-ink">{reminder.topic}</span>
+                    <span className="text-[13px] text-ink-2">
+                      {formatSessionTime(reminder.startsAt, reminder.endsAt, now)} ·{" "}
+                      {reminder.locationLabel}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         <section aria-labelledby="home-mine">
           <h2 id="home-mine" className={`${SECTION_TITLE} mb-2`}>
             Your upcoming sessions
