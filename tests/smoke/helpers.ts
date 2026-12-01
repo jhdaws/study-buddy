@@ -71,6 +71,16 @@ export async function signInWithPassword(
   await expect(page).not.toHaveURL(/\/login\/(name|password)/);
 }
 
+/** True when `urlString` is Places Autocomplete (New) on Google's host. */
+function isPlacesAutocompleteUrl(urlString: string): boolean {
+  try {
+    const url = new URL(urlString);
+    return url.hostname === "places.googleapis.com" && url.pathname.endsWith(":autocomplete");
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Choose a place on the create form. Staging without Google keys shows the
  * fixture <select> (e2e path). With Maps keys it shows Places Autocomplete.
@@ -94,16 +104,14 @@ export async function choosePlace(page: Page): Promise<void> {
   // resolvePlace() on the server (not a fixture id).
   const listbox = page.getByRole("listbox", { name: "Suggestions near campus" });
   const featheringillId = "ChIJQVdfNb1mZIgRoCFoSaNt4Do";
+  const matchAutocomplete = (url: URL) =>
+    url.hostname === "places.googleapis.com" && url.pathname.endsWith(":autocomplete");
 
   const pickSuggestion = async (query: string): Promise<void> => {
     await place.click();
     await place.fill("");
     const responsePromise = page
-      .waitForResponse(
-        (res) =>
-          res.url().includes("places.googleapis.com") && res.url().includes("autocomplete"),
-        { timeout: 25_000 },
-      )
+      .waitForResponse((res) => isPlacesAutocompleteUrl(res.url()), { timeout: 25_000 })
       .catch(() => null);
     await place.pressSequentially(query, { delay: 40 });
     await responsePromise;
@@ -122,7 +130,7 @@ export async function choosePlace(page: Page): Promise<void> {
     }
   }
 
-  await page.route("**/places:autocomplete**", async (route) => {
+  await page.route(matchAutocomplete, async (route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -145,6 +153,6 @@ export async function choosePlace(page: Page): Promise<void> {
   try {
     await pickSuggestion("Featheringill");
   } finally {
-    await page.unroute("**/places:autocomplete**");
+    await page.unroute(matchAutocomplete);
   }
 }
