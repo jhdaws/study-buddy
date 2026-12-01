@@ -153,7 +153,10 @@ in Mailpit at http://127.0.0.1:54324.
   no preview pattern (a preview's sign-in link then falls back to
   production — see the template below), or one exact branch URL at a time
   (`https://study-buddy-git-<branch>-jdaws.vercel.app/**`) while testing it.
-  Previews are also behind Vercel's login today (W1).
+  Branch previews no longer exist (`vercel.json` turns off Vercel's Git
+  deploys, V3), and Deployment Protection is off since 2026-11-30
+  (SEC-18), so there is nothing to add here for them; staging has its own
+  Supabase project and its own redirect list (`docs/deployment.md`).
 
 What the redirect list does: `signIn()` asks for
 `<the site the student is on>/auth/confirm?next=…`. Supabase uses that only

@@ -208,9 +208,13 @@ holds it, never into chat, a commit or an issue.
    | `SUPABASE_SECRET_KEY` | staging project | production project (account deletion needs it, ADR 0010) |
    | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`, `GOOGLE_MAPS_SERVER_API_KEY` | both or neither (BUG-19); add `https://<STAGING_HOST>/*` to the browser key's referrers | both |
 
-4. **Protection bypass for the smoke tests:** project → Settings →
-   Deployment Protection → **Protection Bypass for Automation** → create a
-   secret. Keep Vercel Authentication on for previews.
+4. **Deployment Protection: off** (project → Settings → Deployment
+   Protection → Vercel Authentication → Disabled). On Hobby it lets in only
+   the account owner, so teammates and graders could not open staging; it is
+   off and staging is public (SEC-18). If it is ever turned back on, create a
+   secret under **Protection Bypass for Automation** and add it to the
+   `staging` environment as `VERCEL_AUTOMATION_BYPASS_SECRET`; the smoke
+   tests send it when it is set.
 5. **Staging host:** pick a free `*.vercel.app` name, for example
    `study-buddy-staging-jdaws.vercel.app`. The first staging deploy claims it
    with `vercel alias set`.
@@ -226,7 +230,7 @@ Settings → Environments:
 | --- | --- | --- |
 | Deployment branches and tags | Selected: branch `main` | Selected: branch `main` (the by-hand `deploy-db.yml`) and tag `v*` |
 | Required reviewers | none | the other three teammates, **Prevent self-review** on |
-| Secrets | `VERCEL_TOKEN`, `VERCEL_AUTOMATION_BYPASS_SECRET`, `SUPABASE_ACCESS_TOKEN` (+ whatever V4 adds for the staging test account) | `VERCEL_TOKEN`, `SUPABASE_ACCESS_TOKEN` (already there) |
+| Secrets | `VERCEL_TOKEN`, `SUPABASE_ACCESS_TOKEN` (+ whatever V4 adds for the staging test account; `VERCEL_AUTOMATION_BYPASS_SECRET` only if protection is on, step 2.4) | `VERCEL_TOKEN`, `SUPABASE_ACCESS_TOKEN` (already there) |
 | Variables | `SUPABASE_PROJECT_ID` (staging's ref), `STAGING_HOST` | `SUPABASE_PROJECT_ID` (already there), `PRODUCTION_URL` = `https://study-buddy-jdaws.vercel.app` |
 
 Settings → Rules → Rulesets → "main protection" → Require status checks: add
