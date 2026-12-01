@@ -19,9 +19,17 @@ test("health: /api/health reports the database reachable", async ({ request }) =
   const body = (await response.json()) as {
     status?: string;
     database?: string;
+    commit?: string | null;
   };
   expect(body.status).toBe("ok");
   expect(body.database).toBe("reachable");
+
+  // In CI, smoke-tests.yml sets SMOKE_EXPECTED_SHA to inputs.sha so we prove
+  // the alias is serving *this* deploy, not a stale one.
+  const expectedSha = process.env.SMOKE_EXPECTED_SHA?.trim().toLowerCase();
+  if (expectedSha) {
+    expect(body.commit?.toLowerCase()).toBe(expectedSha);
+  }
 });
 
 test("sign-in: the staging smoke account reaches /sessions/new with a password", async ({
@@ -55,4 +63,10 @@ test("create session: a unique topic is stored and shown on the session page", a
   await card.getByRole("link", { name: /^CS 3251/ }).click();
   await expect(page).toHaveURL(/\/sessions\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText(topic);
+
+  // Cancel so public staging does not fill with leftover smoke sessions (SEC-18).
+  const controls = page.getByRole("region", { name: "Manage your session" });
+  await controls.getByRole("button", { name: "Cancel session" }).click();
+  await controls.getByRole("button", { name: "Yes, cancel it" }).click();
+  await expect(page.getByRole("status")).toContainText("The host cancelled this session.");
 });

@@ -10,7 +10,8 @@ name: Smoke tests
 #   result   the job fails if any check fails. That is all deploy.yml reads.
 #   secrets  the job runs in the `staging` environment:
 #            SMOKE_TEST_EMAIL, SMOKE_TEST_PASSWORD (required), and optionally
-#            VERCEL_AUTOMATION_BYPASS_SECRET.
+#            VERCEL_AUTOMATION_BYPASS_SECRET. Secrets stay on the steps that
+#            use them — never on job-level env (so npm ci cannot read them).
 #   access   staging is public: Vercel Deployment Protection is off for the
 #            whole project since 2026-11-30 (on Hobby it cannot let in team
 #            members who are not on a paid seat; SEC-18). If it is ever turned
@@ -20,8 +21,9 @@ name: Smoke tests
 #            for the browser). Without it, no bypass header is sent.
 #
 # The three Playwright checks (tests/smoke/, playwright.smoke.config.ts):
-# /api/health says the database is reachable, the staging account signs in,
-# and a session it creates is stored on the session page.
+# /api/health says the database is reachable and reports this commit, the
+# staging account signs in, and a session it creates is stored on the session
+# page (then cancelled so staging stays tidy).
 
 on:
   workflow_call:
@@ -43,20 +45,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: staging
-    env:
-      BYPASS: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
-      PLAYWRIGHT_BASE_URL: ${{ inputs.base_url }}
-      SMOKE_TEST_EMAIL: ${{ secrets.SMOKE_TEST_EMAIL }}
-      SMOKE_TEST_PASSWORD: ${{ secrets.SMOKE_TEST_PASSWORD }}
-      VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.sha }}
+          persist-credentials: false
 
       # Optional bypass: only when Deployment Protection is back on (see "access").
       - name: Staging is reachable
+        env:
+          BYPASS: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: |
           bypass=()
           [ -n "$BYPASS" ] && bypass=(-H "x-vercel-protection-bypass: $BYPASS")
@@ -71,6 +70,9 @@ jobs:
           [ "$status" = "200" ] || { echo "::error::Staging answered $status, not 200."; exit 1; }
 
       - name: Smoke account secrets are set
+        env:
+          SMOKE_TEST_EMAIL: ${{ secrets.SMOKE_TEST_EMAIL }}
+          SMOKE_TEST_PASSWORD: ${{ secrets.SMOKE_TEST_PASSWORD }}
         run: |
           missing=0
           for name in SMOKE_TEST_EMAIL SMOKE_TEST_PASSWORD; do
@@ -96,6 +98,12 @@ jobs:
         run: npx playwright install chromium
 
       - name: Playwright smoke checks (V4)
+        env:
+          PLAYWRIGHT_BASE_URL: ${{ inputs.base_url }}
+          SMOKE_EXPECTED_SHA: ${{ inputs.sha }}
+          SMOKE_TEST_EMAIL: ${{ secrets.SMOKE_TEST_EMAIL }}
+          SMOKE_TEST_PASSWORD: ${{ secrets.SMOKE_TEST_PASSWORD }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: npm run test:smoke
 
       - name: Upload the Playwright report and traces
