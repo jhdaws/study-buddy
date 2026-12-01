@@ -76,9 +76,10 @@ describe("GET /api/health", () => {
     expect(response.status).toBe(503);
     expect(await response.json()).toMatchObject({ status: "error", database: "unreachable" });
     expect(logged).toHaveLength(1);
-    expect(JSON.parse(logged[0])).toEqual({
-      log: "health",
-      event: "database_unreachable",
+    // One structured line (V6, src/lib/log.ts), with the reason as a code.
+    expect(JSON.parse(logged[0])).toMatchObject({
+      level: "error",
+      event: "health_database_unreachable",
       reason: "request_failed",
     });
     expect(logged[0]).not.toContain("supabase.co");

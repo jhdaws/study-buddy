@@ -21,7 +21,8 @@
 // same thing again (reports_insert_message_seen), so a direct API call
 // cannot pin a message on someone who did not write it.
 
-import { databaseErrorMessage, databaseErrorReason } from "@/lib/errors";
+import { databaseErrorMessage } from "@/lib/errors";
+import { databaseErrorFields, log } from "@/lib/log";
 import { createClient, requireUser } from "@/lib/supabase/server";
 import {
   formValues,
@@ -61,10 +62,11 @@ export async function reportUser(
       .eq("id", parsed.data.messageId)
       .maybeSingle();
     if (readError) {
-      console.error("reportUser: reading the message failed", {
-        code: readError.code,
-        reason: databaseErrorReason(readError),
-      });
+      await log.error(
+        "report_message_read_failed",
+        "reportUser: reading the message failed",
+        databaseErrorFields(readError),
+      );
       return { formError: databaseErrorMessage(readError), values: formValues(formData) };
     }
     // Not there, or not visible: no longer on the roster, or a forged id.
@@ -96,9 +98,8 @@ export async function reportUser(
     note: parsed.data.note,
   });
   if (error) {
-    console.error("reportUser: insert failed", {
-      code: error.code,
-      message: error.message,
+    await log.error("report_user_failed", "reportUser: insert failed", {
+      ...databaseErrorFields(error),
       aboutMessage: parsed.data.messageId !== null,
     });
     return { formError: databaseErrorMessage(error), values: formValues(formData) };

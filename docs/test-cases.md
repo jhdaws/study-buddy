@@ -199,7 +199,29 @@ evidence are in [`security/findings.md`](./security/findings.md).
 - **BUG-19, Google key pair.** *Verified* by running `next.config.ts` with each
   combination of the two keys; a Vercel production build with only one fails.
 
-## Release (Sprint 5)
+## Release pipeline (Sprint 5)
+
+- **V3 (#149), staging and production deploys.** *Verified* by unit tests
+  (`src/lib/release-pipeline.test.ts`): the production gate
+  (`scripts/release-gate.mjs`) refuses a commit whose staging smoke run failed,
+  is pending or never happened, a tag on a commit not on main, a tag that
+  disagrees with `package.json`, and a non-version tag, and reports every
+  problem at once; `vercel.json` turns off Vercel's Git deploys; the staging
+  job never passes `--prod`; production needs the gate and the `production`
+  environment. `src/lib/auth-settings.test.ts` keeps SEC-13's main-only guards
+  on both deploy workflows. The gate script was also run by hand with failing
+  and passing inputs (exit 1 with three `::error::` lines; exit 0).
+  *Verified on real staging* (Deploy run #7, 2026-11-30, commit `c460f38`):
+  migrations ran against the staging project, `vercel alias set` to a
+  `*.vercel.app` name works on Hobby, the placeholder smoke check got 200,
+  and the commit got a green "staging smoke" status. `smoke-tests.yml` no
+  longer needs the bypass secret now that staging is public (SEC-18); unit
+  tests check it fails on 401/403 and passes without the secret, and the
+  step was run locally against a stub server (200 without and with a
+  secret: pass; 401: fail). *Not verified yet:* that `deploy --prebuilt --env`
+  reaches the functions at runtime (V5 reads `APP_COMMIT_SHA`); and the whole
+  production path (gate, approval, `--prod`), which first runs on a release
+  tag. The workflows were parsed as YAML but not linted with actionlint.
 
 - **V5, `/api/health` (#151).** *Verified* by unit tests
   (`src/lib/health.test.ts`, `src/app/api/health/route.test.ts`): 200 with
@@ -211,3 +233,19 @@ evidence are in [`security/findings.md`](./security/findings.md).
   staging deploy:* that `APP_COMMIT_SHA`, set by `deploy.yml` on the
   deployment, reaches the function at run time (V3 flags this as unchecked);
   if it does not, `commit` is `null` and the body says so.
+
+- **V6, structured logs (#152).** *Verified* by unit tests
+  (`src/lib/log.test.ts`, `security-log.test.ts`, `src/proxy.test.ts`, and the
+  call sites in `sessions/actions.test.ts` and `places.test.ts`): every server
+  log is one JSON line with `level`, `event`, `message`, `requestId` and `at`;
+  the proxy gives each request a fresh ID on the request and the response and
+  overwrites one the client sent; a field cannot overwrite those keys; email
+  addresses, newlines and long strings are cut; Postgres's own text no longer
+  reaches the log (the SQLSTATE and mapped name do). *Assumed until the first
+  staging deploy:* that Vercel's log view finds a line by its `requestId`.
+
+- **V9 (#155), changelog and version.** *Verified* by `src/lib/changelog.test.ts`:
+  `CHANGELOG.md` keeps an `[Unreleased]` section, dates every numbered
+  version, and mentions `package.json`'s version (mutation-checked: a version
+  missing from the changelog fails it). *Not verified:* that each line matches
+  what students see; it was written from merged PR titles and the backlog.

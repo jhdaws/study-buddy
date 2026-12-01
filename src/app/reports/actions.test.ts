@@ -209,6 +209,18 @@ describe("reportUser: a chat message", () => {
     expect(fakes.insert).not.toHaveBeenCalled();
   });
 
+  it("logs a failed read as one structured line with its code", async () => {
+    fakes.maybeSingle.mockResolvedValue({
+      data: null,
+      error: { code: "42P01", message: 'relation "session_messages" does not exist' },
+    });
+
+    await reportUser({}, messageForm());
+
+    const line = JSON.parse(String(vi.mocked(console.error).mock.calls.at(-1)?.[0]));
+    expect(line).toMatchObject({ level: "error", event: "report_message_read_failed", code: "42P01" });
+  });
+
   it("returns a field error for a message id that is not a uuid", async () => {
     const state = await reportUser({}, messageForm({ messageId: "m1" }));
 
