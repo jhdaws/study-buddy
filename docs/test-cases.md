@@ -211,12 +211,17 @@ evidence are in [`security/findings.md`](./security/findings.md).
   environment. `src/lib/auth-settings.test.ts` keeps SEC-13's main-only guards
   on both deploy workflows. The gate script was also run by hand with failing
   and passing inputs (exit 1 with three `::error::` lines; exit 0).
-  *Not verified:* no workflow has run against real Vercel or Supabase, since
-  the staging project, token and environments do not exist yet. Unchecked
-  until the first run: that `vercel alias set` to a `*.vercel.app` name works
-  on Hobby, that `deploy --prebuilt --env` reaches the functions at runtime
-  (V5 reads `APP_COMMIT_SHA`), and that the environment approval prompts once.
-  The workflows were parsed as YAML but not linted with actionlint.
+  *Verified on real staging* (Deploy run #7, 2026-11-30, commit `c460f38`):
+  migrations ran against the staging project, `vercel alias set` to a
+  `*.vercel.app` name works on Hobby, the placeholder smoke check got 200,
+  and the commit got a green "staging smoke" status. `smoke-tests.yml` no
+  longer needs the bypass secret now that staging is public (SEC-18); unit
+  tests check it fails on 401/403 and passes without the secret, and the
+  step was run locally against a stub server (200 without and with a
+  secret: pass; 401: fail). *Not verified yet:* that `deploy --prebuilt --env`
+  reaches the functions at runtime (V5 reads `APP_COMMIT_SHA`); and the whole
+  production path (gate, approval, `--prod`), which first runs on a release
+  tag. The workflows were parsed as YAML but not linted with actionlint.
 
 - **V5, `/api/health` (#151).** *Verified* by unit tests
   (`src/lib/health.test.ts`, `src/app/api/health/route.test.ts`): 200 with

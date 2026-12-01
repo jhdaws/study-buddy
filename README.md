@@ -9,7 +9,7 @@ by place, with seats left.
 | | |
 | --- | --- |
 | **Production** | https://study-buddy-jdaws.vercel.app |
-| **Staging** | `https://<STAGING_HOST>` <mark>**PLACEHOLDER:** fill in once the first staging deploy has run</mark> (behind Vercel's login; ask a teammate) |
+| **Staging** | https://study-buddy-staging-jdaws.vercel.app (every green merge to `main`; its own database with test data) |
 | **Release notes** | [`CHANGELOG.md`](./CHANGELOG.md) and [GitHub Releases](https://github.com/jhdaws/study-buddy/releases) |
 
 CS 4278: Principles of Software Engineering · Group 4 · Fall 2026

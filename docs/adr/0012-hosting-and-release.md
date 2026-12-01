@@ -107,6 +107,10 @@ How it works:
 - **Deployment Protection.** Preview URLs sit behind Vercel's login by
   default. The smoke tests reach staging with Vercel's protection-bypass
   secret, kept as a GitHub Actions secret. We do not turn protection off.
+  *Changed 2026-11-30, setting up V3:* on Hobby, protection lets in only
+  the account owner, so teammates and graders could not open staging.
+  Protection is off and staging is public (SEC-18); the bypass secret is
+  optional and the smoke tests send it only when set.
 
 **What to watch**
 

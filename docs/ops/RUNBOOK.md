@@ -20,7 +20,7 @@ Names only. No value in this file is a secret, and none should ever be added.
 
 | Piece | Staging | Production |
 | --- | --- | --- |
-| URL | `https://<STAGING_HOST>` (the `STAGING_HOST` variable of the GitHub `staging` environment), behind Vercel's login | https://study-buddy-jdaws.vercel.app (public) |
+| URL | `https://<STAGING_HOST>` (the `STAGING_HOST` variable of the GitHub `staging` environment): https://study-buddy-staging-jdaws.vercel.app (public, SEC-18) | https://study-buddy-jdaws.vercel.app (public) |
 | App | Vercel project `study-buddy`, **Preview** target, aliased to the staging URL | the same Vercel project, **Production** target |
 | Database | Supabase project `study-buddy-staging`, seed data plus the smoke-test account | Supabase project for production: real users, plus the grader accounts in the README |
 | App settings | Vercel → Settings → Environment Variables, **Preview** | the same page, **Production** |
@@ -34,7 +34,7 @@ The settings, by name:
 | --- | --- | --- | --- |
 | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | variable | repository | which Vercel project to deploy |
 | `VERCEL_TOKEN` | secret | `staging`, `production` | lets Actions deploy; **expires** (see "Known failure modes") |
-| `VERCEL_AUTOMATION_BYPASS_SECRET` | secret | `staging` | lets the smoke tests past Vercel's login |
+| `VERCEL_AUTOMATION_BYPASS_SECRET` | secret | `staging`, optional | only if Deployment Protection is turned back on: lets the smoke tests past Vercel's login. Not set while staging is public (SEC-18) |
 | `SUPABASE_ACCESS_TOKEN` | secret | `staging`, `production` | lets Actions apply migrations |
 | `SUPABASE_PROJECT_ID` | variable | `staging`, `production` | which Supabase project gets the migrations |
 | `STAGING_HOST`, `PRODUCTION_URL` | variable | `staging`, `production` | the fixed URLs |
@@ -64,8 +64,9 @@ job's summary shows the staging URL and the deployment's own URL.
 **Redeploy by hand** (after changing a Vercel setting, say): Actions →
 Deploy → Run workflow → branch `main`. Any other branch is refused.
 
-**How long it takes:** *not measured yet; fill in after the first green
-run.*
+**How long it takes:** about 2 minutes 15 seconds from "Run workflow" to a
+staging smoke status (first green run, 2026-11-30: 2m 16s; the `staging` job
+was 1m 53s of it). Add a few minutes for CI when it starts from a merge.
 
 ## Promote to production
 
@@ -190,13 +191,15 @@ reversible and has no data depending on it yet (an empty new column).
   environments, then re-run the job. A Vercel app setting that is missing or
   wrong shows differently: the deploy succeeds, but pages error, or the
   production build fails on purpose when only one Google key is set (BUG-19).
-- **Preview protection blocking the smoke tests.** Staging is a Preview
-  deployment, which Vercel puts behind its login. If the smoke job sees a
-  401, 403, or a Vercel sign-in page instead of ours, the bypass secret is
-  missing or out of date. Vercel → Settings → Deployment Protection →
-  Protection Bypass for Automation, and copy it into the `staging`
-  environment's `VERCEL_AUTOMATION_BYPASS_SECRET`. Do not turn protection
-  off.
+- **Preview protection blocking the smoke tests.** Deployment Protection
+  is off for the project (SEC-18), so staging is public. If the smoke job
+  fails with "Staging answered 401" or 403, someone has turned it back on.
+  Either turn it off again (Vercel → Settings → Deployment Protection →
+  Vercel Authentication → Disabled), or keep it and create a secret under
+  **Protection Bypass for Automation**, then copy it into the `staging`
+  environment's `VERCEL_AUTOMATION_BYPASS_SECRET`; the smoke job sends it
+  whenever it is set. On Hobby, protection also locks out teammates and
+  graders, which is why it is off.
 - **A migration failed partway.** The deploy stops before the app is
   deployed, so the old app keeps running. Do not re-run blindly. Read the
   error, fix forward with a new migration ("A migration already ran"), and
