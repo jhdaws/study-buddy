@@ -199,7 +199,6 @@ evidence are in [`security/findings.md`](./security/findings.md).
 - **BUG-19, Google key pair.** *Verified* by running `next.config.ts` with each
   combination of the two keys; a Vercel production build with only one fails.
 
-
 ## Release pipeline (Sprint 5)
 
 - **V3 (#149), staging and production deploys.** *Verified* by unit tests
@@ -234,6 +233,16 @@ evidence are in [`security/findings.md`](./security/findings.md).
   staging deploy:* that `APP_COMMIT_SHA`, set by `deploy.yml` on the
   deployment, reaches the function at run time (V3 flags this as unchecked);
   if it does not, `commit` is `null` and the body says so.
+
+- **V6, structured logs (#152).** *Verified* by unit tests
+  (`src/lib/log.test.ts`, `security-log.test.ts`, `src/proxy.test.ts`, and the
+  call sites in `sessions/actions.test.ts` and `places.test.ts`): every server
+  log is one JSON line with `level`, `event`, `message`, `requestId` and `at`;
+  the proxy gives each request a fresh ID on the request and the response and
+  overwrites one the client sent; a field cannot overwrite those keys; email
+  addresses, newlines and long strings are cut; Postgres's own text no longer
+  reaches the log (the SQLSTATE and mapped name do). *Assumed until the first
+  staging deploy:* that Vercel's log view finds a line by its `requestId`.
 
 - **V9 (#155), changelog and version.** *Verified* by `src/lib/changelog.test.ts`:
   `CHANGELOG.md` keeps an `[Unreleased]` section, dates every numbered
