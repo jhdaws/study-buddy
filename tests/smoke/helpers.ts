@@ -87,12 +87,37 @@ export async function choosePlace(page: Page): Promise<void> {
   // Places Autocomplete (New): type a campus building and pick a suggestion.
   // Scope to the picker's listbox — bare getByRole("option") also matches
   // hidden <option>s in Department / other <select>s on the same form.
-  await place.fill("Featheringill");
-  const suggestion = page
-    .getByRole("listbox", { name: "Suggestions near campus" })
-    .getByRole("option")
-    .first();
-  await expect(suggestion).toBeVisible({ timeout: 20_000 });
-  await suggestion.click();
-  await expect(page.getByLabel("Location name")).not.toHaveValue("");
+  // CI runners sometimes get an empty Autocomplete reply on the first try
+  // (Deploy #10); retry with a fresh query before failing the smoke run.
+  const listbox = page.getByRole("listbox", { name: "Suggestions near campus" });
+  const queries = ["Featheringill", "Central Library", "Kirkland Hall"];
+  let lastError: unknown;
+
+  for (const query of queries) {
+    try {
+      await place.click();
+      await place.fill("");
+      const responsePromise = page
+        .waitForResponse(
+          (res) =>
+            res.url().includes("places.googleapis.com") && res.url().includes("autocomplete"),
+          { timeout: 25_000 },
+        )
+        .catch(() => null);
+      await place.pressSequentially(query, { delay: 40 });
+      const response = await responsePromise;
+      if (response && !response.ok()) {
+        throw new Error(`Places autocomplete HTTP ${response.status()}`);
+      }
+      const suggestion = listbox.getByRole("option").first();
+      await expect(suggestion).toBeVisible({ timeout: 15_000 });
+      await suggestion.click();
+      await expect(page.getByLabel("Location name")).not.toHaveValue("");
+      return;
+    } catch (error) {
+      lastError = error;
+    }
+  }
+
+  throw lastError instanceof Error ? lastError : new Error(String(lastError));
 }
