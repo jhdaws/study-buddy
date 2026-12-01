@@ -8,9 +8,12 @@ are in [`docs/ops/RUNBOOK.md`](./ops/RUNBOOK.md) (D9, #162).
 > **Status (2026-11-27):** the pipeline is written (V3, #149:
 > `.github/workflows/deploy.yml`, `vercel.json`) but is a no-op until the
 > staging project and the GitHub and Vercel settings in "One-time setup"
-> below exist. The smoke tests (V4) plug into
-> `.github/workflows/smoke-tests.yml`; until then it holds a one-request
-> placeholder. The rows marked *(V1–V7)* land with those issues (#147–#153).
+> below exist. The smoke tests (V4, #150) live in `tests/smoke/` with
+> `playwright.smoke.config.ts`; run them locally against staging with
+> `PLAYWRIGHT_BASE_URL`, `SMOKE_TEST_EMAIL`, and `SMOKE_TEST_PASSWORD`
+> (`npm run test:smoke`). After every staging deploy,
+> `.github/workflows/smoke-tests.yml` runs the same checks. The rows marked
+> *(V1–V7)* land with those issues (#147–#153).
 
 ## Deployment diagram
 
