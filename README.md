@@ -9,7 +9,7 @@ by place, with seats left.
 | | |
 | --- | --- |
 | **Production** | https://study-buddy-jdaws.vercel.app |
-| **Staging** | `https://<STAGING_HOST>` <mark>**PLACEHOLDER:** fill in once the first staging deploy has run</mark> (behind Vercel's login; ask a teammate) |
+| **Staging** | https://study-buddy-staging-jdaws.vercel.app (every green merge to `main`; its own database with test data) |
 | **Release notes** | [`CHANGELOG.md`](./CHANGELOG.md) and [GitHub Releases](https://github.com/jhdaws/study-buddy/releases) |
 
 CS 4278: Principles of Software Engineering · Group 4 · Fall 2026
@@ -110,7 +110,7 @@ enough to try every feature. `.env.example` explains every setting.
 | Coverage | `npm run test:coverage` | nothing | the same, failing below the thresholds in `vitest.config.mts` |
 | Database | `npm run test:db` | `npm run db:start` | constraints, Row Level Security, locks and functions in real Postgres (`tests/db/`) |
 | End to end | `npx playwright install chromium`, then `npm run test:e2e` | `npm run db:start` | the main journeys in a real browser against a production build (`tests/e2e/`) |
-| Smoke | runs in GitHub Actions after every staging deploy | staging | `.github/workflows/smoke-tests.yml` |
+| Smoke (staging) | `PLAYWRIGHT_BASE_URL=… SMOKE_TEST_EMAIL=… SMOKE_TEST_PASSWORD=… npm run test:smoke` | deployed staging URL + smoke account | Playwright checks in `tests/smoke/` (`playwright.smoke.config.ts`); same job in `.github/workflows/smoke-tests.yml` after every staging deploy |
 
 The database and end-to-end tests refuse to run against anything but a local
 database, because they create users. Before opening a pull request, run what

@@ -26,8 +26,9 @@ name: Deploy
 #
 # Settings (docs/deployment.md, "One-time setup", has the steps):
 #   repository variables  VERCEL_ORG_ID, VERCEL_PROJECT_ID
-#   environment staging   secret VERCEL_TOKEN, VERCEL_AUTOMATION_BYPASS_SECRET,
-#                         SUPABASE_ACCESS_TOKEN; variables STAGING_HOST,
+#   environment staging   secret VERCEL_TOKEN, SUPABASE_ACCESS_TOKEN (and
+#                         VERCEL_AUTOMATION_BYPASS_SECRET only if Deployment
+#                         Protection is on; it is off, SEC-18); variables STAGING_HOST,
 #                         SUPABASE_PROJECT_ID
 #   environment production  secret VERCEL_TOKEN, SUPABASE_ACCESS_TOKEN;
 #                         variables PRODUCTION_URL, SUPABASE_PROJECT_ID;
