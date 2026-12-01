@@ -92,12 +92,21 @@ beforeAll(async () => {
     );
     locationId = loc[0].id;
 
+    const { rows: owner } = await setup.query<{ id: string }>(
+      "insert into auth.users (id, email) values (gen_random_uuid(), $1) returning id",
+      ["n2-test-owner@vanderbilt.edu"],
+    );
+
     const department = `ZZ${Math.random().toString(36).slice(2, 8).toUpperCase().replace(/[^A-Z]/g, "Q")}`;
-    await setup.query("insert into public.departments (code) values ($1)", [department]);
+    await setup.query("insert into public.departments (code, created_by) values ($1, $2)", [
+      department,
+      owner[0].id,
+    ]);
     const { rows: course } = await setup.query<{ id: string }>(
-      `insert into public.courses (department_code, number, title) values ($1, '3251', 'Test Course')
+      `insert into public.courses (department_code, number, title, created_by)
+       values ($1, '3251', 'Test Course', $2)
        returning id`,
-      [department],
+      [department, owner[0].id],
     );
     courseId = course[0].id;
   } finally {
