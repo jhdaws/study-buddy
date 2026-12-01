@@ -43,6 +43,7 @@ test("sign-in: the staging smoke account reaches /sessions/new with a password",
 test("create session: a unique topic is stored and shown on the session page", async ({
   page,
 }) => {
+  test.setTimeout(120_000);
   await signInWithPassword(page, "/sessions/new");
 
   const topic = `V4 smoke ${Date.now()}`;

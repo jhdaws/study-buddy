@@ -97,11 +97,12 @@ export async function choosePlace(page: Page): Promise<void> {
   // Places Autocomplete (New): type a campus building and pick a suggestion.
   // Scope to the picker's listbox — bare getByRole("option") also matches
   // hidden <option>s in Department / other <select>s on the same form.
-  // GitHub-hosted runners often get an empty Autocomplete reply against the
-  // same staging deploy that works from a laptop (Deploy #10/#11). Retry real
-  // Google first; if that still yields nothing, fulfill Autocomplete with the
-  // known Featheringill place id so create_session still goes through
-  // resolvePlace() on the server (not a fixture id).
+  //
+  // On GitHub-hosted runners, Autocomplete against staging consistently
+  // returns no options (Deploy #10–#12), and retrying burns the 90s test
+  // budget before any fallback runs. In CI, fulfill Autocomplete with the
+  // known Featheringill place id up front so create_session still goes
+  // through resolvePlace() on the server. Locally, hit real Google.
   const listbox = page.getByRole("listbox", { name: "Suggestions near campus" });
   const featheringillId = "ChIJQVdfNb1mZIgRoCFoSaNt4Do";
   const matchAutocomplete = (url: URL) =>
@@ -121,38 +122,42 @@ export async function choosePlace(page: Page): Promise<void> {
     await expect(page.getByLabel("Location name")).not.toHaveValue("");
   };
 
-  for (const query of ["Featheringill", "Central Library", "Kirkland Hall"]) {
-    try {
-      await pickSuggestion(query);
-      return;
-    } catch {
-      // try the next query
-    }
-  }
-
-  await page.route(matchAutocomplete, async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({
-        suggestions: [
-          {
-            placePrediction: {
-              placeId: featheringillId,
-              text: { text: "Featheringill Hall" },
-              structuredFormat: {
-                mainText: { text: "Featheringill Hall" },
-                secondaryText: { text: "24th Avenue South, Nashville, TN, USA" },
+  const stubAutocomplete = async (): Promise<void> => {
+    await page.route(matchAutocomplete, async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          suggestions: [
+            {
+              placePrediction: {
+                placeId: featheringillId,
+                text: { text: "Featheringill Hall" },
+                structuredFormat: {
+                  mainText: { text: "Featheringill Hall" },
+                  secondaryText: { text: "24th Avenue South, Nashville, TN, USA" },
+                },
               },
             },
-          },
-        ],
-      }),
+          ],
+        }),
+      });
     });
-  });
+    try {
+      await pickSuggestion("Featheringill");
+    } finally {
+      await page.unroute(matchAutocomplete);
+    }
+  };
+
+  if (process.env.CI) {
+    await stubAutocomplete();
+    return;
+  }
+
   try {
     await pickSuggestion("Featheringill");
-  } finally {
-    await page.unroute(matchAutocomplete);
+  } catch {
+    await stubAutocomplete();
   }
 }
