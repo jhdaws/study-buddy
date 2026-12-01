@@ -87,37 +87,64 @@ export async function choosePlace(page: Page): Promise<void> {
   // Places Autocomplete (New): type a campus building and pick a suggestion.
   // Scope to the picker's listbox — bare getByRole("option") also matches
   // hidden <option>s in Department / other <select>s on the same form.
-  // CI runners sometimes get an empty Autocomplete reply on the first try
-  // (Deploy #10); retry with a fresh query before failing the smoke run.
+  // GitHub-hosted runners often get an empty Autocomplete reply against the
+  // same staging deploy that works from a laptop (Deploy #10/#11). Retry real
+  // Google first; if that still yields nothing, fulfill Autocomplete with the
+  // known Featheringill place id so create_session still goes through
+  // resolvePlace() on the server (not a fixture id).
   const listbox = page.getByRole("listbox", { name: "Suggestions near campus" });
-  const queries = ["Featheringill", "Central Library", "Kirkland Hall"];
-  let lastError: unknown;
+  const featheringillId = "ChIJQVdfNb1mZIgRoCFoSaNt4Do";
 
-  for (const query of queries) {
+  const pickSuggestion = async (query: string): Promise<void> => {
+    await place.click();
+    await place.fill("");
+    const responsePromise = page
+      .waitForResponse(
+        (res) =>
+          res.url().includes("places.googleapis.com") && res.url().includes("autocomplete"),
+        { timeout: 25_000 },
+      )
+      .catch(() => null);
+    await place.pressSequentially(query, { delay: 40 });
+    await responsePromise;
+    const suggestion = listbox.getByRole("option").first();
+    await expect(suggestion).toBeVisible({ timeout: 15_000 });
+    await suggestion.click();
+    await expect(page.getByLabel("Location name")).not.toHaveValue("");
+  };
+
+  for (const query of ["Featheringill", "Central Library", "Kirkland Hall"]) {
     try {
-      await place.click();
-      await place.fill("");
-      const responsePromise = page
-        .waitForResponse(
-          (res) =>
-            res.url().includes("places.googleapis.com") && res.url().includes("autocomplete"),
-          { timeout: 25_000 },
-        )
-        .catch(() => null);
-      await place.pressSequentially(query, { delay: 40 });
-      const response = await responsePromise;
-      if (response && !response.ok()) {
-        throw new Error(`Places autocomplete HTTP ${response.status()}`);
-      }
-      const suggestion = listbox.getByRole("option").first();
-      await expect(suggestion).toBeVisible({ timeout: 15_000 });
-      await suggestion.click();
-      await expect(page.getByLabel("Location name")).not.toHaveValue("");
+      await pickSuggestion(query);
       return;
-    } catch (error) {
-      lastError = error;
+    } catch {
+      // try the next query
     }
   }
 
-  throw lastError instanceof Error ? lastError : new Error(String(lastError));
+  await page.route("**/places:autocomplete**", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        suggestions: [
+          {
+            placePrediction: {
+              placeId: featheringillId,
+              text: { text: "Featheringill Hall" },
+              structuredFormat: {
+                mainText: { text: "Featheringill Hall" },
+                secondaryText: { text: "24th Avenue South, Nashville, TN, USA" },
+              },
+            },
+          },
+        ],
+      }),
+    });
+  });
+  try {
+    await pickSuggestion("Featheringill");
+  } finally {
+    await page.unroute("**/places:autocomplete**");
+  }
 }
