@@ -74,6 +74,28 @@ spends its first hour rediscovering the same dead end.
 
 
 
+## 2026-12-01 · #184 (US-18 messages): main merged in, conflicts resolved
+
+**Branch:** `s5-p5-us-18-report-message` (PR #184) · **Commits made:** the merge of `origin/main` (`2e9e3d9`)
+
+### What changed
+- `src/app/reports/actions.ts`: both `console.error` calls now use V6's `log.error` with `databaseErrorFields()`, so the 2026-11-29 entry's follow-up below is done. The insert log keeps `aboutMessage`.
+- `HANDOFF.md`, `docs/ai-usage-log.md`: both sides' entries and rows kept; #184's row now follows main's.
+
+### Things the next agent should be careful about
+- The push may have cleared approvals on #184; it needs a fresh one before merging.
+
+## 2026-11-29 · US-18 (P5, #184): review follow-ups
+
+**Branch:** `s5-p5-us-18-report-message` · **Commits made:** this PR's review fixes
+
+### What changed
+- `docs/backlog.md`: the "Not done" line now says the message half of US-18 shipped in Sprint 5.
+
+### Things the next agent should be careful about
+- `reportUser()` still logs with `console.error`, including Postgres's `error.message` on a failed insert. V6 (#183) is not on main yet; once it is, move both calls in `reportUser` (the insert and the message read) to `log.error(..., databaseErrorFields(error))`, as Jack asked on #184.
+- `reports.message_id`'s foreign key is DEFERRABLE INITIALLY DEFERRED on purpose (the migration explains); keep it.
+
 ## 2026-11-29 · #177 review fixes: staging lock and secret scoping
 
 **Branch:** `s5-v3-staging-production` (PR #177) · **Commits made:** this commit
