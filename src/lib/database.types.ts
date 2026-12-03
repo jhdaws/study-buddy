@@ -437,6 +437,11 @@ isOneToOne: false
 "leave_session":
 { Args: { "session_id": string }; Returns: undefined
                            },
+"list_session_removals":
+{ Args: { "p_session_id": string }; Returns: {
+              "display_name": string,"removed_at": string,"user_id": string
+            }[]
+                           },
 "mark_sessions_seen":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -452,6 +457,9 @@ isOneToOne: false
 { Args: { "raw": string }; Returns: string
                            },
 "remove_attendee":
+{ Args: { "p_session_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"restore_attendee":
 { Args: { "p_session_id": string,"p_user_id": string }; Returns: undefined
                            },
 "update_session":

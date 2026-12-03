@@ -38,7 +38,7 @@ import { chatAccess } from "@/lib/chat";
 import { formatCourseCode, formatSessionTime, isInProgress } from "@/lib/format";
 import { listMessages } from "@/lib/messages";
 import { rosterAction } from "@/lib/roster";
-import { getSession } from "@/lib/sessions";
+import { getSession, listSessionRemovals } from "@/lib/sessions";
 import { requireUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -62,6 +62,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
   // Presentation only -- update_session() and cancel_session() check the host
   // themselves, and refuse a cancelled or ended session regardless.
   const hosting = session.hostId === viewer.id && upcoming;
+  const removedAttendees = hosting ? await listSessionRemovals(session.id) : [];
   const chat = chatAccess(session, viewer.id, now);
   const messages = chat === "hidden" ? [] : await listMessages(session.id);
 
@@ -126,6 +127,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
           capacity={session.capacity}
           seatsLeft={session.seatsLeft}
           attendees={session.attendees}
+          removedAttendees={removedAttendees}
           viewerId={viewer.id}
           action={action}
         />

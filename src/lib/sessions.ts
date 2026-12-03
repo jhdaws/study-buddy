@@ -640,3 +640,32 @@ export async function searchCourses(
     .sort((a, b) => b.sessionCount - a.sessionCount || a.number.localeCompare(b.number))
     .slice(0, COURSE_SUGGESTION_LIMIT);
 }
+
+/** One student removed from a session (US-13 follow-up), shown only to the host. */
+export type RemovedAttendee = {
+  userId: string;
+  displayName: string | null;
+  removedAt: string;
+};
+
+/**
+ * Students removed from one session (US-13 follow-up). Calls the host-only
+ * `list_session_removals` SECURITY DEFINER function; `session_removals` has no
+ * client grants.
+ */
+export async function listSessionRemovals(sessionId: string): Promise<RemovedAttendee[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("list_session_removals", {
+    p_session_id: sessionId,
+  });
+
+  if (error) {
+    throw new Error(`Could not list session removals: ${error.message}`);
+  }
+
+  return (data ?? []).map((row) => ({
+    userId: row.user_id,
+    displayName: row.display_name,
+    removedAt: row.removed_at,
+  }));
+}
