@@ -21,7 +21,8 @@
  * (US-18) buttons. Block toggles to "Unblock" once blocked -- getSession()
  * sets isBlocked from the viewer's own blocks, never the reverse. Report
  * opens <ReportUserForm> under that entry; one form at a time, showing
- * nothing about the student but the name already on the roster.
+ * nothing about the student but the name already on the roster. The host
+ * also sees "Remove" (US-13, <RemoveAttendeeButton>) on every other entry.
  *
  * Live: while the session can still change (join, full, leave, hosting), it
  * listens for anyone else joining or leaving (src/lib/live-roster.ts) and
@@ -36,6 +37,7 @@ import { useActionState, useEffect, useState } from "react";
 
 import { joinSession, leaveSession, type SessionActionState } from "@/app/sessions/actions";
 import BlockButton from "@/components/BlockButton";
+import RemoveAttendeeButton from "@/components/RemoveAttendeeButton";
 import ReportUserForm from "@/components/ReportUserForm";
 import { SeatsLabel } from "@/components/SessionCard";
 import {
@@ -155,6 +157,13 @@ export default function SessionRoster({
               )}
               {attendee.userId !== viewerId && (
                 <>
+                  {action === "hosting" && (
+                    <RemoveAttendeeButton
+                      sessionId={sessionId}
+                      userId={attendee.userId}
+                      displayName={attendee.displayName}
+                    />
+                  )}
                   <BlockButton
                     userId={attendee.userId}
                     displayName={attendee.displayName}
