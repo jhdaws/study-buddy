@@ -20,12 +20,15 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { supabaseEnv } from "@/lib/env";
 import { checkDatabase, healthResponse, type DatabaseCheck } from "@/lib/health";
+import { log } from "@/lib/log";
 
 export async function GET() {
   const database = await pingDatabase();
   if (!database.reachable) {
-    // A code, never the error's own text (src/lib/security-log.ts explains why).
-    console.error(JSON.stringify({ log: "health", event: "database_unreachable", reason: database.reason }));
+    // A code, never the error's own text (src/lib/log.ts explains why).
+    await log.error("health_database_unreachable", "health: the database did not answer", {
+      reason: database.reason,
+    });
   }
 
   const { body, status } = healthResponse(database, process.env);

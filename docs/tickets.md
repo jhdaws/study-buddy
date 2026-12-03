@@ -19,8 +19,8 @@ documentation ticket (D8 to D13). The Must-have (P0) story issues carry the
 | --- | --- | --- | --- | --- |
 | V1 | Multi-stage Dockerfile; image built on PRs, pushed to GHCR on merge | Nate | #147 | 11/20 |
 | V2 | `docker-compose.yml`: one command runs the whole system | Nate | #148 | 11/20 |
-| V3 | Staging and production on Vercel via Actions, approval gate (closes W10, #54) — PR open, `s5-v3-staging-production`; needs Jack's setup in `docs/deployment.md` | Jack | #149 | 12/1 |
-| V4 | Three smoke tests against staging that block promotion | Tapan | #150 | 12/1 |
+| V3 | Staging and production on Vercel via Actions, approval gate (closes W10, #54) — merged (#177); staging live since 2026-11-30, production path not yet run | Jack | #149 | 12/1 |
+| V4 | Three smoke tests against staging that block promotion — Playwright in `tests/smoke/`, wired in `smoke-tests.yml` | Nate (ops) / Tapan | #150 | 12/1 |
 | V5 | `/api/health`: version, commit SHA, database reachable | Moses | #151 | 12/1 |
 | V6 | Structured logs with request ID and level | Moses | #152 | 12/1 |
 | V7 | Sentry and an uptime alert on production | Moses | #153 | 12/6 |

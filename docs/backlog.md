@@ -33,9 +33,10 @@ main through an approved pull request with a green pipeline, with the tests
 of 25 stories plus half of US-18 (reporting a user works; reporting a chat
 message does not exist yet). Sprint 3 ended at 79 hours (40%).
 
-Not done: US-10 reminders, US-12 filter by campus zone (no zone data since
-ADR 0008 dropped the building list, so it needs rethinking), US-13 remove an
-attendee, US-14 ratings, and the message half of US-18.
+Not done at the end of Sprint 4: US-10 reminders, US-12 filter by campus
+zone (no zone data since ADR 0008 dropped the building list, so it needs
+rethinking), US-13 remove an attendee, US-14 ratings, and the message half of
+US-18. Since then, in Sprint 5: the message half of US-18 (P5, #156).
 
 | ID | Pri | Status | Story | Est |
 | --- | --- | --- | --- | --- |
@@ -54,7 +55,7 @@ attendee, US-14 ratings, and the message half of US-18.
 | US-10 | P2 | ⬜ | As a student who joined a session, I want a reminder 30 minutes before it starts. | 8 |
 | US-13 | P2 | 🚧 | As a host, I want to remove a disruptive attendee. | 11 |
 | US-14 | P2 | ⬜ | As a student who just finished a session, I want to rate the session and host. | 8 |
-| US-18 | **P2** | 🚧 | As a student, I want to report an inappropriate user or message. | 6 |
+| US-18 | **P2** | ✅ | As a student, I want to report an inappropriate user or message. | 6 |
 | US-15 | P3 | ✅ | As a returning user, I want to see past sessions I've attended, so I can rejoin groups that worked well. | 5 |
 | US-17 | P3 | ✅ | As a student enrolled in a course, I want a notification when a session is created for it. | 7 |
 | US-19 | P3 | ✅ | As an attendee, I want to download a `.ics` file for a session, so it lands in whatever calendar I use. *(`GET /sessions/[id]/calendar.ics` works; no UI links to it yet.)* | ~~6~~ **1** |

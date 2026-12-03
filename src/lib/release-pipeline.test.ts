@@ -159,6 +159,23 @@ describe("README.md (D10)", () => {
   });
 });
 
+describe("smoke-tests.yml with staging public (SEC-18)", () => {
+  const smoke = read(".github/workflows/smoke-tests.yml");
+  const step = smoke.slice(smoke.indexOf("run: |"));
+
+  it("does not fail just because no bypass secret is set", () => {
+    // Deployment Protection is off, so the secret is usually absent; a
+    // required secret would turn every staging smoke status red.
+    expect(step).not.toMatch(/-z "\$BYPASS"[\s\S]{0,120}exit 1/);
+    expect(step).toContain('[ -n "$BYPASS" ] && bypass=(-H "x-vercel-protection-bypass: $BYPASS")');
+  });
+
+  it("fails, naming Deployment Protection, when staging answers 401 or 403", () => {
+    expect(step).toMatch(/"401"[\s\S]*"403"[\s\S]*Deployment Protection[\s\S]*?exit 1/);
+    expect(step).toMatch(/\[ "\$status" = "200" \] \|\| \{[^}]*exit 1; \}/);
+  });
+});
+
 describe("docs/ops/RUNBOOK.md (D9)", () => {
   const runbook = read("docs/ops/RUNBOOK.md");
 

@@ -48,7 +48,7 @@ verified end to end.**
 | US-11 | ✅ | A signed-in student is on `/profile` | They fill in major, year and a current course, and save | It is saved and shown again after a reload, and their major and year appear next to their name on rosters | E2E "academic profile (US-11)" in `tests/e2e/journeys.spec.ts`; `tests/db/academic-profile.test.ts` (grants, CHECKs, RLS, the 8-course limit, cascade); `src/app/profile/actions.test.ts`, `ProfileForm.test.tsx`, `SessionRoster.test.tsx` |
 | US-24 | ✅ | A signed-in student hosts an upcoming session | They confirm "Delete my account" | Their auth user, profile, roster rows and study requests are gone; the hosted session is cancelled and shows "Deleted user" as host; they are signed out with a confirmation; their old password no longer signs in | E2E "delete my account (US-24)" in `tests/e2e/journeys.spec.ts`; `tests/db/delete-account.test.ts` (cascade, hosted-session cancel in the same statement, only the auth server can delete); `src/app/account/actions.test.ts` (only the caller's id) |
 | US-18 (users) | ✅ | A signed-in student is on a session page | They press Report on another attendee, choose a reason and send it | The report is stored as theirs and they see a confirmation; nobody but the team can read it; a report about themselves, a forged reporter, and a sixth report in a day are all refused | E2E "report a user (US-18)" in `tests/e2e/journeys.spec.ts`; `tests/db/reports.test.ts`; `src/app/reports/actions.test.ts`, `ReportUserForm.test.tsx`, `SessionRoster.test.tsx` |
-| US-18 (messages) | ⬜ | A student sees an inappropriate chat message | They report it | — | Waits on chat (US-05) |
+| US-18 (messages) | ✅ | A student on a session's roster sees another student's chat message | They press Report on it, choose a reason and send it | The report is stored as theirs, against the message's real author and session (the form's hidden fields are not trusted); their own and a deleted user's messages have no Report; someone not on the roster, a report pinning the message on someone else or naming another session, a second report of the same message, and a sixth report in a day are all refused | E2E: the session chat journey ends with the host reporting the guest's message, in `tests/e2e/journeys.spec.ts`; `tests/db/reports.test.ts` ("reporting a chat message (P5)"); `src/app/reports/actions.test.ts`, `ReportUserForm.test.tsx`, `SessionChat.test.tsx`, `errors.test.ts` |
 | US-22 | ✅ | Student A blocks student B from a roster | B later tries to join a session A hosts, and A opens the session list | B's join is refused with the same generic message any refusal shows ("You can't join this session."), never one that says "blocked"; A no longer sees sessions B hosts or B's study requests; B is never told | `tests/db/blocks.test.ts` -- RLS lets only the blocker read, insert or delete their own row (nobody can read a row where they're blocked_id); self-block refused; join_session() refuses only when the HOST blocked the caller, leaving another student's join and the reverse direction (caller blocks host) alone; cascades on either account's deletion. `src/lib/blocks.test.ts`, `src/app/blocks/actions.test.ts`, `BlockButton.test.tsx`, `BlockedStudentsList.test.tsx`; `sessions.test.ts`/`study-requests.test.ts` cover the list filters. **End to end:** `tests/e2e/journeys.spec.ts`, "block a user (US-22)" -- B joins A's session, A blocks them from that roster (nobody is removed), A's next session refuses B's join, and A stops seeing a session B goes on to host |
 | US-15 | ✅ | A student was on a session that has ended or been cancelled | They open Home | It is listed under "Your past sessions", newest first (at most 10), cancelled ones marked, with "Host it again", which opens the create form with the course filled in | E2E "home (H1, US-15)" in `tests/e2e/journeys.spec.ts` (host, cancel, see it under past, Host it again prefills CS 3251); `src/lib/sessions.test.ts` (`listPastSessions`: ended-or-cancelled filter, order, cap, a deleted host); `HomeSignedIn.test.tsx`. No new policy: it reads through the existing session and roster read policies. |
 | US-20 | ✅ | A host is creating a session | They tick "Repeat weekly" for 3 weeks | Three independent sessions are created a week apart, at the same campus wall-clock time across a daylight-saving change, each editable and cancellable on its own | E2E "repeat weekly (US-20, S10)"; `tests/db/repeat-weekly.test.ts` (N rows in one transaction, the 2–8 cap in the database, host from the session, the November DST change) |
@@ -200,7 +200,6 @@ evidence are in [`security/findings.md`](./security/findings.md).
 - **BUG-19, Google key pair.** *Verified* by running `next.config.ts` with each
   combination of the two keys; a Vercel production build with only one fails.
 
-
 ## Release pipeline (Sprint 5)
 
 - **V3 (#149), staging and production deploys.** *Verified* by unit tests
@@ -213,12 +212,17 @@ evidence are in [`security/findings.md`](./security/findings.md).
   environment. `src/lib/auth-settings.test.ts` keeps SEC-13's main-only guards
   on both deploy workflows. The gate script was also run by hand with failing
   and passing inputs (exit 1 with three `::error::` lines; exit 0).
-  *Not verified:* no workflow has run against real Vercel or Supabase, since
-  the staging project, token and environments do not exist yet. Unchecked
-  until the first run: that `vercel alias set` to a `*.vercel.app` name works
-  on Hobby, that `deploy --prebuilt --env` reaches the functions at runtime
-  (V5 reads `APP_COMMIT_SHA`), and that the environment approval prompts once.
-  The workflows were parsed as YAML but not linted with actionlint.
+  *Verified on real staging* (Deploy run #7, 2026-11-30, commit `c460f38`):
+  migrations ran against the staging project, `vercel alias set` to a
+  `*.vercel.app` name works on Hobby, the placeholder smoke check got 200,
+  and the commit got a green "staging smoke" status. `smoke-tests.yml` no
+  longer needs the bypass secret now that staging is public (SEC-18); unit
+  tests check it fails on 401/403 and passes without the secret, and the
+  step was run locally against a stub server (200 without and with a
+  secret: pass; 401: fail). *Not verified yet:* that `deploy --prebuilt --env`
+  reaches the functions at runtime (V5 reads `APP_COMMIT_SHA`); and the whole
+  production path (gate, approval, `--prod`), which first runs on a release
+  tag. The workflows were parsed as YAML but not linted with actionlint.
 
 - **V5, `/api/health` (#151).** *Verified* by unit tests
   (`src/lib/health.test.ts`, `src/app/api/health/route.test.ts`): 200 with
@@ -230,6 +234,16 @@ evidence are in [`security/findings.md`](./security/findings.md).
   staging deploy:* that `APP_COMMIT_SHA`, set by `deploy.yml` on the
   deployment, reaches the function at run time (V3 flags this as unchecked);
   if it does not, `commit` is `null` and the body says so.
+
+- **V6, structured logs (#152).** *Verified* by unit tests
+  (`src/lib/log.test.ts`, `security-log.test.ts`, `src/proxy.test.ts`, and the
+  call sites in `sessions/actions.test.ts` and `places.test.ts`): every server
+  log is one JSON line with `level`, `event`, `message`, `requestId` and `at`;
+  the proxy gives each request a fresh ID on the request and the response and
+  overwrites one the client sent; a field cannot overwrite those keys; email
+  addresses, newlines and long strings are cut; Postgres's own text no longer
+  reaches the log (the SQLSTATE and mapped name do). *Assumed until the first
+  staging deploy:* that Vercel's log view finds a line by its `requestId`.
 
 - **V9 (#155), changelog and version.** *Verified* by `src/lib/changelog.test.ts`:
   `CHANGELOG.md` keeps an `[Unreleased]` section, dates every numbered
