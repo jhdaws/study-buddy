@@ -13,6 +13,7 @@ vi.mock("@/app/sessions/actions", () => ({
   joinSession: vi.fn(),
   leaveSession: vi.fn(),
   removeAttendee: vi.fn(),
+  restoreAttendee: vi.fn(),
 }));
 // Same for the report action (US-18); tests/db/reports.test.ts has its rules.
 vi.mock("@/app/reports/actions", () => ({ reportUser: vi.fn() }));
@@ -292,6 +293,27 @@ describe("SessionRoster: reporting someone (US-18)", () => {
       expect(screen.getByText("2 of 4 going").getAttribute("aria-live")).toBe("polite");
       // The whole line, not just the number that changed.
       expect(screen.getByText("2 of 4 going").getAttribute("aria-atomic")).toBe("true");
+    });
+  });
+
+  describe("removed attendees (US-13 follow-up)", () => {
+    const removed = [
+      { userId: "rem-1", displayName: "Sam", removedAt: "2026-12-03T18:00:00Z" },
+      { userId: "rem-2", displayName: null, removedAt: "2026-12-03T18:05:00Z" },
+    ];
+
+    it("shows the removed list with Restore buttons to the host", () => {
+      renderRoster({ viewerId: "host", action: "hosting", removedAttendees: removed });
+      expect(screen.getByRole("heading", { name: "Removed" })).toBeTruthy();
+      expect(screen.getByText("Sam")).toBeTruthy();
+      expect(screen.getByText("A student")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Restore Sam" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Restore this student" })).toBeTruthy();
+    });
+
+    it("does not show the removed list to non-hosts", () => {
+      renderRoster({ viewerId: "me", action: "leave", removedAttendees: removed });
+      expect(screen.queryByRole("heading", { name: "Removed" })).toBeNull();
     });
   });
 });
