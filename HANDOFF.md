@@ -81,6 +81,18 @@ spends its first hour rediscovering the same dead end.
 ### Things the next agent should be careful about
 - `docs/complexity.md` is a snapshot at `0e53f9d` (581 functions, 25 above 10). On the merged tree it is 609 and 26, and V6's `formatLogLine` (15) is now #2 without components. The overall top five are unchanged. Refresh the doc before quoting it in the report.
 - The push clears Jack's approval; #186 needs a fresh one.
+## 2026-12-04 · #185 (V7 Sentry): main merged in, conflicts resolved
+
+**Branch:** `s5-v7-monitoring` (PR #185) · **Commits made:** the merge of `origin/main`
+
+### What changed
+- `src/proxy.ts`: kept both sides. The proxy now sets V6's request ID and passes V7's Sentry origin to the CSP.
+- `docs/test-cases.md`, `docs/ai-usage-log.md`: both sides' entries and rows kept.
+- The Sentry scrubber (`src/lib/monitoring.ts`, the fix for the review's `sendDefaultPii` blocker) is untouched by the merge.
+
+### Things the next agent should be careful about
+- Main was merged in rather than rebased, so Moses's history is intact and no force-push was needed. The push clears Jack's approval; #185 needs a fresh one.
+- db and e2e were not run locally; CI runs them.
 
 ## 2026-11-30 · S11 US-13 + BUG-24/25/26
 

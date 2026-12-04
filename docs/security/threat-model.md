@@ -27,6 +27,7 @@ flowchart LR
   subgraph T["Third parties"]
     google["Google Places API"]
     mail["Email sender: Supabase built-in or SMTP"]
+    sentry["Sentry (V7): error reports, production only"]
   end
   subgraph B["Trust boundary: build, deploy and team tooling"]
     gh["GitHub Actions: CI, deploy-db"]
@@ -43,6 +44,8 @@ flowchart LR
   app -- "locations upsert with secret key, bypasses RLS" --> db
   app -- "place id + server Maps key" --> google
   google -- "coordinates, place types (untrusted)" --> app
+  app -- "scrubbed error events: no cookies, headers, query strings, user or IP (src/lib/monitoring.ts)" --> sentry
+  user -- "browser errors, scrubbed the same way" --> sentry
   auth -- "one-time code or link" --> mail
   mail -- "sign-in email" --> inbox
   inbox -- "code typed or link clicked" --> user
