@@ -113,6 +113,10 @@ location rows in the local database, which is M5's local-and-CI half.
 **2026-10-26:** journey 5 — one student watches a session page while a second
 browser joins and leaves; the roster updates without a reload (live roster).
 CI's `e2e` job now starts Realtime for it.
+**2026-12-04 (#142):** `realtime-signed-out.spec.ts` — a signed-out Realtime
+listener is sent no session or student id when someone leaves, while a
+signed-in watcher gets the leave with its ids. Fails if `anon`'s grant on
+`session_attendees` comes back.
 
 ## Not testing (and why)
 

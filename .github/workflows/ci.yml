@@ -143,7 +143,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # Realtime too: journey 5 watches the roster update live (live roster).
+      # Realtime too: journey 5 watches the roster update live (live roster),
+      # and realtime-signed-out.spec.ts checks a signed-out listener gets no ids (#142).
       - name: Start local Supabase (database, auth, API, Realtime, Mailpit)
         run: npx supabase start -x studio,imgproxy,storage-api,edge-runtime,logflare,vector,supavisor,postgres-meta
 
