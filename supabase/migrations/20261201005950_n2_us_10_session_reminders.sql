@@ -1,55 +1,58 @@
 -- N2 · US-10: a reminder 30 minutes before a session you joined or are
 -- hosting starts. Same mechanism as N1/US-17 (#135,
 -- *_n1_new_in_your_courses.sql): in-app only, computed on read rather than
--- pushed, and the new column is touched only through SECURITY DEFINER
+-- pushed, and the new table is touched only through SECURITY DEFINER
 -- functions.
 --
 -- Unlike last_seen_sessions_at (one cursor per profile), a reminder is per
--- (session, student): session_attendees.reminder_shown_at, null until shown.
+-- (session, student): a row in session_reminders, absent until shown.
 -- The host is a row in session_attendees too (S1's create_session inserts
--- them onto their own roster), so "attendees and host" is just this table --
--- no separate host-only path or column.
+-- them onto their own roster), so "attendees and host" is just the roster --
+-- no separate host-only path.
 --
 -- Never edit this file once it has merged. Add a new migration instead.
 
 
--- ---------------------------------------------------------------------------
--- 1. reminder_shown_at
+-- ---------------- ---------------------------------------------------------------------------
+-- 1. session_reminders: its own table, not a column on session_attendees
 -- ---------------------------------------------------------------------------
 --
--- Null, not defaulted to now(): unlike last_seen_sessions_at, which needs a
--- starting point for "since", a reminder has no meaning until its session
--- exists, and every row inserted after this migration (every join_session,
--- every create_session) starts unreminded regardless of when it happens.
-
-alter table public.session_attendees
-  add column reminder_shown_at timestamptz;
-
-
--- ---------------------------------------------------------------------------
--- WHY THIS COLUMN HAS NO SELECT GRANT AT ALL, EVEN FOR ITS OWNER -- same
--- reasoning as N1's last_seen_sessions_at (that migration's own note).
+-- The first version of this migration added session_attendees.
+-- reminder_shown_at and, to hide it, swapped authenticated's table-wide
+-- SELECT on session_attendees for a column list (N1's fix on profiles).
+-- That broke every read that names the whole row: PostgREST builds an embed
+-- such as listSessions()'s `session_attendees (count)` from a whole-row
+-- reference, and Postgres refuses a whole-row reference unless the role can
+-- read every column. The session list failed with "permission denied for
+-- table session_attendees" (BUG-27, CI e2e on #193). Realtime's roster
+-- subscription reads whole rows too.
 --
--- session_attendees_select (S1) is `using (true)`: any signed-in student can
--- read any row, because the roster is public. `authenticated` still holds a
--- table-wide SELECT grant from S1, and a column-level REVOKE cannot carve one
--- column out of a table-level GRANT -- it authorizes every column of the
--- table, including ones added later. Left under that model, this column
--- would make "has this person been reminded, and when" readable by any other
--- student for any session, with no way to stop it after the fact.
+-- A separate table needs no column carving at all: session_attendees keeps
+-- its grants exactly as S1/SEC-14 left them, and session_reminders has RLS
+-- on with no policy and no client grant, so only the SECURITY DEFINER
+-- functions below can read or write it -- not even the row's own student.
 --
--- The fix: stop granting SELECT at the table level, and grant it at the
--- column level instead, naming every column that is actually meant to be
--- public -- the same three (joined_at, session_id, user_id) the table had
--- before this migration. reminder_shown_at is deliberately left off.
--- ---------------------------------------------------------------------------
+-- The foreign key is to the roster row, not to sessions and profiles
+-- separately: leaving, being removed (S11) or deleting the account deletes
+-- the roster row, and the reminder goes with it, so a student who rejoins
+-- is reminded again -- what the column version did by living on that row.
 
-revoke select on public.session_attendees from authenticated;
-grant select (joined_at, session_id, user_id)
-  on public.session_attendees to authenticated;
+create table public.session_reminders (
+  session_id uuid not null,
+  user_id    uuid not null,
+  shown_at   timestamptz not null default now(),
+
+  primary key (session_id, user_id),
+  foreign key (session_id, user_id)
+    references public.session_attendees (session_id, user_id)
+    on delete cascade
+);
+
+alter table public.session_reminders enable row level security;
+revoke all on public.session_reminders from public, anon, authenticated;
 
 
--- ---------------------------------------------------------------------------
+-------------------------------------------------------------
 -- 2. The two functions
 -- ---------------------------------------------------------------------------
 --
@@ -73,7 +76,10 @@ as $$
   from public.session_attendees sa
   join public.sessions s on s.id = sa.session_id
   where sa.user_id = auth.uid()
-    and sa.reminder_shown_at is null
+    and not exists (
+      select 1 from public.session_reminders r
+      where r.session_id = sa.session_id and r.user_id = sa.user_id
+    )
     and s.status = 'open'
     and s.starts_at > now()
     and s.starts_at <= now() + interval '30 minutes';
@@ -83,12 +89,11 @@ revoke all on function public.count_due_session_reminders() from public;
 revoke execute on function public.count_due_session_reminders() from anon;
 grant execute on function public.count_due_session_reminders() to authenticated;
 
--- The list shown to the student. UPDATE ... RETURNING, not a read followed
--- by a separate write (unlike new_sessions_in_my_courses(), which needs the
--- OLD cursor value before advancing it): here the row being marked shown and
--- the row being returned are the same thing, so one statement does both
--- atomically -- nothing already shown is ever returned twice, and nothing
--- returned is left unmarked.
+-- The list shown to the student, soonest first. One statement both picks
+-- the due sessions and records them as shown: the INSERT's ON CONFLICT DO
+-- NOTHING means that if two requests race, only the one whose insert wins
+-- returns the session, so nothing is shown twice, and nothing returned is
+-- left unrecorded.
 create function public.due_session_reminders()
 returns table (
   session_id uuid,
@@ -109,16 +114,29 @@ begin
   end if;
 
   return query
-    update public.session_attendees sa
-    set reminder_shown_at = clock_timestamp()
-    from public.sessions s
-    where s.id = sa.session_id
-      and sa.user_id = v_user
-      and sa.reminder_shown_at is null
-      and s.status = 'open'
-      and s.starts_at > now()
-      and s.starts_at <= now() + interval '30 minutes'
-    returning s.id, s.topic, s.starts_at, s.ends_at, s.location_label;
+    with due as (
+      select s.id, s.topic, s.starts_at, s.ends_at, s.location_label
+      from public.session_attendees sa
+      join public.sessions s on s.id = sa.session_id
+      where sa.user_id = v_user
+        and not exists (
+          select 1 from public.session_reminders r
+          where r.session_id = sa.session_id and r.user_id = v_user
+        )
+        and s.status = 'open'
+        and s.starts_at > now()
+        and s.starts_at <= now() + interval '30 minutes'
+    ),
+    shown as (
+      insert into public.session_reminders (session_id, user_id, shown_at)
+      select due.id, v_user, clock_timestamp() from due
+      on conflict do nothing
+      returning public.session_reminders.session_id
+    )
+    select due.id, due.topic, due.starts_at, due.ends_at, due.location_label
+    from due
+    join shown on shown.session_id = due.id
+    order by due.starts_at;
 end;
 $$;
 

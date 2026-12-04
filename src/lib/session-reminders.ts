@@ -3,10 +3,10 @@
 //
 // Same mechanism as N1/US-17 (course-notifications.ts): SERVER ONLY, reads
 // go through the cookie-bound client so they run as the signed-in student,
-// and both calls are RPCs rather than table reads --
-// `session_attendees.reminder_shown_at` has no SELECT or UPDATE grant at all
+// and both calls are RPCs rather than table reads -- `session_reminders` has
+// RLS on, no policy and no client grant at all
 // (*_n2_us_10_session_reminders.sql), so these two SECURITY DEFINER
-// functions are the only way to read or advance it.
+// functions are the only way to read or record a reminder.
 //
 // Each function throws on a database error -- callers decide at the call
 // site whether a failed read is a silent 0 (the nav badge) or should surface.
@@ -40,7 +40,7 @@ export async function countDueSessionReminders(): Promise<number> {
 }
 
 /**
- * The reminders due right now, soonest first. Side effect: marks every one
+ * The reminders due right now, soonest first. Side effect: records every one
  * returned as shown, so the next call -- the next time the student opens
  * Home -- does not repeat it.
  */

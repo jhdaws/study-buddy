@@ -8,14 +8,14 @@ import { connect } from "./connection";
  * (supabase/migrations/*_n2_us_10_session_reminders.sql).
  *
  *   - count_due_session_reminders(): read-only count, for the nav badge.
- *   - due_session_reminders(): the list shown to the student; marks every
- *     row returned as shown (UPDATE ... RETURNING, not a separate write).
+ *   - due_session_reminders(): the list shown to the student; records every
+ *     row returned as shown in the same statement.
  *
- * Both are SECURITY DEFINER and the only way to touch
- * session_attendees.reminder_shown_at at all -- there is no SELECT or UPDATE
- * grant on the column itself, not even for its own owner (see the
- * migration's "WHY THIS COLUMN HAS NO SELECT GRANT AT ALL" comment). That is
- * checked directly below, alongside the reminder logic itself.
+ * Both are SECURITY DEFINER and the only way to touch session_reminders at
+ * all -- the table has RLS on, no policy and no client grant, not even for
+ * the row's own student (see the migration's section 1, and BUG-27 for why
+ * it is a table and not a column on session_attendees). That is checked
+ * directly below, alongside the reminder logic itself.
  *
  * Harness as in new-in-your-courses.test.ts: one connection, each test in a
  * rolled-back transaction, asUser() for SET LOCAL ROLE plus the JWT claims
@@ -94,7 +94,7 @@ beforeAll(async () => {
 
     const { rows: owner } = await setup.query<{ id: string }>(
       "insert into auth.users (id, email) values (gen_random_uuid(), $1) returning id",
-      ["n2-test-owner@vanderbilt.edu"],
+      [`n2-test-owner.${Math.random().toString(36).slice(2, 10)}@vanderbilt.edu`],
     );
 
     const department = `ZZ${Math.random().toString(36).slice(2, 8).toUpperCase().replace(/[^A-Z]/g, "Q")}`;
@@ -240,27 +240,83 @@ describe("count_due_session_reminders / due_session_reminders", () => {
   });
 });
 
-describe("reminder_shown_at has no SELECT or UPDATE grant -- not even for its own owner", () => {
-  it("refuses a signed-in student reading the column directly", async () => {
+describe("session_reminders has no client grant -- not even for its own row", () => {
+  it("refuses a signed-in student reading the table directly, even their own reminder", async () => {
+    const host = await createStudent("Host");
+    await hostSession(host, { startsInMinutes: 25 });
+    await listDue(host);
+
+    const result = await asUser(host, () => attempt("select * from public.session_reminders"));
+    expect(result.error?.code).toBe("42501");
+  });
+
+  it("refuses a signed-in student writing it, so they cannot mark or unmark a reminder", async () => {
+    const host = await createStudent("Host");
+    const sessionId = await hostSession(host, { startsInMinutes: 25 });
+
+    const insert = await asUser(host, () =>
+      attempt("insert into public.session_reminders (session_id, user_id) values ($1, $2)", [sessionId, host]),
+    );
+    expect(insert.error?.code).toBe("42501");
+
+    await listDue(host);
+    const remove = await asUser(host, () => attempt("delete from public.session_reminders"));
+    expect(remove.error?.code).toBe("42501");
+  });
+
+  it("refuses a signed-out visitor", async () => {
+    const result = await asUser(null, () => attempt("select * from public.session_reminders"));
+    expect(result.error?.code).toBe("42501");
+  });
+});
+
+describe("session_attendees is untouched (BUG-27)", () => {
+  it("select * still returns exactly the three roster columns", async () => {
     const host = await createStudent("Host");
     const sessionId = await hostSession(host, { startsInMinutes: 25 });
 
     const result = await asUser(host, () =>
-      attempt("select reminder_shown_at from public.session_attendees where session_id = $1", [
-        sessionId,
-      ]),
+      attempt("select * from public.session_attendees where session_id = $1", [sessionId]),
     );
-    expect(result.error?.code).toBe("42501");
+    expect(result.error).toBeUndefined();
+    expect(Object.keys(result.rows[0] ?? {}).sort()).toEqual(["joined_at", "session_id", "user_id"]);
   });
 
-  it("is absent from select * -- the three originally public columns are unchanged", async () => {
+  it("a whole-row read still works -- what PostgREST's `session_attendees (count)` embed builds", async () => {
     const host = await createStudent("Host");
     const sessionId = await hostSession(host, { startsInMinutes: 25 });
 
-    const { rows } = await asUser(host, () =>
-      attempt("select * from public.session_attendees where session_id = $1", [sessionId]),
+    const result = await asUser(host, () =>
+      attempt(
+        `select s.id, (select json_agg(sa) from public.session_attendees sa where sa.session_id = s.id) as roster
+         from public.sessions s where s.id = $1`,
+        [sessionId],
+      ),
     );
-    expect(Object.keys(rows[0] ?? {}).sort()).toEqual(["joined_at", "session_id", "user_id"]);
+    expect(result.error).toBeUndefined();
+    expect(result.rows).toHaveLength(1);
+  });
+});
+
+describe("a reminder belongs to the roster row", () => {
+  it("leaving the session deletes the reminder, so rejoining reminds again", async () => {
+    const host = await createStudent("Host");
+    const me = await createStudent("Me");
+    const sessionId = await hostSession(host, { startsInMinutes: 25 });
+    await addAttendee(sessionId, me);
+
+    expect(await listDue(me)).toHaveLength(1);
+    await db.query("delete from public.session_attendees where session_id = $1 and user_id = $2", [sessionId, me]);
+    await addAttendee(sessionId, me);
+    expect(await countDue(me)).toBe(1);
+  });
+
+  it("returns several due sessions soonest first", async () => {
+    const host = await createStudent("Host");
+    const later = await hostSession(host, { startsInMinutes: 25 });
+    const sooner = await hostSession(host, { startsInMinutes: 10 });
+
+    expect((await listDue(host)).map((row) => row.session_id)).toEqual([sooner, later]);
   });
 });
 

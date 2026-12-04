@@ -201,14 +201,14 @@ isOneToOne: false
                   ]
                 },"session_attendees": {
                   Row: {
-                    "joined_at": string,"reminder_shown_at": string | null,"session_id": string,"user_id": string
+                    "joined_at": string,"session_id": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "joined_at"?: string,"reminder_shown_at"?: string | null,"session_id": string,"user_id": string
+                    "joined_at"?: string,"session_id": string,"user_id": string
                   }
                   Update: {
-                    "joined_at"?: string,"reminder_shown_at"?: string | null,"session_id"?: string,"user_id"?: string
+                    "joined_at"?: string,"session_id"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -249,6 +249,26 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "sessions"
       referencedColumns: ["id"]
+    }
+                  ]
+                },"session_reminders": {
+                  Row: {
+                    "session_id": string,"shown_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "session_id": string,"shown_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "session_id"?: string,"shown_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "session_reminders_session_id_user_id_fkey"
+      columns: ["session_id","user_id"]
+isOneToOne: true
+      referencedRelation: "session_attendees"
+      referencedColumns: ["session_id","user_id"]
     }
                   ]
                 },"session_removals": {
