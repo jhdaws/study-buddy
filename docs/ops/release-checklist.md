@@ -19,12 +19,12 @@ the freeze commit as checked on staging and deploys nothing to production.
 | V6 structured logs | #152 | #183 |
 | V7 Sentry and uptime check | #153 | #185 |
 | P5 US-18 report a chat message | #156 | #184 |
-| S11 US-13 remove an attendee | #157 | *(none yet)* |
+| S11 US-13 remove an attendee | #157 | #188 |
 | N2 US-10 reminder | #158 | *(none yet)* |
 | D9 runbook | #162 | #178 (merged 11/30) |
 | D12 complexity | #165 | #186 |
 | V9 CHANGELOG | #155 | #179 |
-| BUG-24 to BUG-26 (compose and image) | *(to open, Nate)* | *(none yet)* |
+| BUG-24 to BUG-26 (compose and image) | *(fixed with S11)* | #188 |
 
 **2. Close the changelog in a pull request.** In `CHANGELOG.md`, rename
 `[Unreleased]` to `[1.0.0-rc1] - 2026-12-06`, list what merged since this

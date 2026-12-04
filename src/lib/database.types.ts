@@ -163,17 +163,23 @@ isOneToOne: false
                   ]
                 },"reports": {
                   Row: {
-                    "created_at": string,"id": string,"note": string | null,"reason": Database["public"]['Enums']["report_reason"],"reported_user_id": string | null,"reporter_id": string | null,"session_id": string | null
+                    "created_at": string,"id": string,"message_id": string | null,"note": string | null,"reason": Database["public"]['Enums']["report_reason"],"reported_user_id": string | null,"reporter_id": string | null,"session_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"note"?: string | null,"reason": Database["public"]['Enums']["report_reason"],"reported_user_id"?: string | null,"reporter_id"?: string | null,"session_id"?: string | null
+                    "created_at"?: string,"id"?: string,"message_id"?: string | null,"note"?: string | null,"reason": Database["public"]['Enums']["report_reason"],"reported_user_id"?: string | null,"reporter_id"?: string | null,"session_id"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"note"?: string | null,"reason"?: Database["public"]['Enums']["report_reason"],"reported_user_id"?: string | null,"reporter_id"?: string | null,"session_id"?: string | null
+                    "created_at"?: string,"id"?: string,"message_id"?: string | null,"note"?: string | null,"reason"?: Database["public"]['Enums']["report_reason"],"reported_user_id"?: string | null,"reporter_id"?: string | null,"session_id"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "reports_message_id_fkey"
+      columns: ["message_id"]
+isOneToOne: false
+      referencedRelation: "session_messages"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "reports_reported_user_id_fkey"
       columns: ["reported_user_id"]
 isOneToOne: false
@@ -242,6 +248,38 @@ isOneToOne: false
       columns: ["session_id"]
 isOneToOne: false
       referencedRelation: "sessions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"session_removals": {
+                  Row: {
+                    "removed_at": string,"removed_by": string,"session_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "removed_at"?: string,"removed_by": string,"session_id": string,"user_id": string
+                  }
+                  Update: {
+                    "removed_at"?: string,"removed_by"?: string,"session_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "session_removals_removed_by_fkey"
+      columns: ["removed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "session_removals_session_id_fkey"
+      columns: ["session_id"]
+isOneToOne: false
+      referencedRelation: "sessions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "session_removals_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]
@@ -420,6 +458,9 @@ isOneToOne: false
                            },
 "normalize_department_code":
 { Args: { "raw": string }; Returns: string
+                           },
+"remove_attendee":
+{ Args: { "p_session_id": string,"p_user_id": string }; Returns: undefined
                            },
 "update_session":
 { Args: { "p_capacity": number,"p_course_id": string,"p_ends_at": string,"p_location_id": string,"p_location_label": string,"p_room": string,"p_session_id": string,"p_starts_at": string,"p_topic": string }; Returns: {
