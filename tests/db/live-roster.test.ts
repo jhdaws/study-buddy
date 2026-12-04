@@ -9,8 +9,8 @@ import { connect } from "./connection";
  *
  * Realtime itself is not running in CI's db job, so this checks the
  * database's half -- the publication and the grants -- not delivery.
- * Delivery, and what a signed-out listener receives, were checked against a
- * full local stack when the migration was written (docs/test-cases.md).
+ * Delivery is journey 5; what a signed-out listener receives is
+ * tests/e2e/realtime-signed-out.spec.ts (#142), both in CI's e2e job.
  */
 
 let db: Client;
