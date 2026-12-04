@@ -58,7 +58,7 @@ export function parseCourseParam(
   if (trimmed === "") return null;
 
   const separator = trimmed.lastIndexOf("-");
-  if (separator <= 0 || separator === trimmed.length - 1) return null;
+  if (separator <= 0 || separator === trimmed.length - 1) return parseCourseText(trimmed);
 
   const departmentCode = normalizeDepartmentCode(trimmed.slice(0, separator));
   const number = normalizeCourseNumber(trimmed.slice(separator + 1));
@@ -66,7 +66,52 @@ export function parseCourseParam(
   // Same shape createSessionSchema / get_or_create_course insist on: a
   // department of letters/digits and a four-digit course number. Anything
   // else is not a course we can look up.
-  if (departmentCode === "" || !/^[0-9]{4}[A-Z]?$/.test(number)) return null;
+  if (departmentCode === "" || !/^[0-9]{4}[A-Z]?$/.test(number)) {
+    // The course box's own text (`CS 3251 · Intermediate Software Design`),
+    // which is what the filter form submits (#115).
+    return parseCourseText(trimmed);
+  }
 
+  return { departmentCode, number };
+}
+
+// ---------------------------------------------------------------------------
+// The course box (#115): one text field for which course, shared by the
+// create and edit forms, study requests, the course filter and the profile.
+// ---------------------------------------------------------------------------
+
+/** What the course box shows for a picked course: `CS 3251 · Intermediate Software Design`. */
+export function formatCourseText(course: {
+  departmentCode: string;
+  number: string;
+  title?: string | null;
+}): string {
+  const code = `${course.departmentCode} ${course.number}`;
+  return course.title ? `${code} · ${course.title}` : code;
+}
+
+/**
+ * The course in what a student typed or picked in the course box:
+ * `CS 3251`, `cs3251`, `C.S.-3251`, or a picked `CS 3251 · Intermediate
+ * Software Design` (everything from the first `·` on is the title, and is
+ * ignored -- titles are display only).
+ *
+ * Returns the two halves normalised, or null when the text has no course
+ * number at the end. It does not check the department exists: the database
+ * does (get_or_create_course refuses an unknown one).
+ *
+ * This is what lets the box work without JavaScript: the form submits the
+ * text, and the server reads it here.
+ */
+export function parseCourseText(
+  raw: string | null | undefined,
+): CourseFilter | null {
+  if (raw == null) return null;
+  const head = raw.split("·")[0];
+  const match = /^(.*?)[\s\-]*([0-9]{4}[a-zA-Z]?)\s*$/.exec(head);
+  if (!match) return null;
+  const departmentCode = normalizeDepartmentCode(match[1]);
+  const number = normalizeCourseNumber(match[2]);
+  if (departmentCode === "") return null;
   return { departmentCode, number };
 }

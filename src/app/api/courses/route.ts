@@ -1,9 +1,10 @@
-// GET /api/courses?department=CS&q=32 -- course typeahead (US-02).
+// GET /api/courses?q=cs%2032 -- the course box (US-02, #115).
 // Owner: Track S -- S4 (#21) owns searchCourses(); this handler only adapts
 // it to HTTP and should not need to change when the real body lands.
 //
 // Response: 200 with a JSON array of CourseSuggestion (src/lib/sessions.ts),
-// most used first; 400 with { error } when `department` is missing. Client
+// best first; [] for an empty `q`. Since #115 the search covers the whole
+// catalogue, so there is no `department` parameter any more. Client
 // components call it through fetchCourseSuggestions() in
 // src/lib/course-search.ts, never with a hand-built fetch.
 //
@@ -37,12 +38,7 @@ const MAX_PARAM_LENGTH = 50;
 
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
-  const department = (params.get("department") ?? "").trim().slice(0, MAX_PARAM_LENGTH);
   const query = (params.get("q") ?? "").trim().slice(0, MAX_PARAM_LENGTH);
 
-  if (!department) {
-    return Response.json({ error: "department is required" }, { status: 400 });
-  }
-
-  return Response.json(await searchCourses(department, query));
+  return Response.json(await searchCourses(query));
 }

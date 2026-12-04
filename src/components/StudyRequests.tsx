@@ -27,7 +27,7 @@ import Link from "next/link";
 import { useActionState, useEffect, useId, useRef, useState } from "react";
 
 import { requestSession, withdrawRequest } from "@/app/sessions/actions";
-import CourseNumberInput from "@/components/CourseNumberInput";
+import CourseBox from "@/components/CourseBox";
 import {
   BUTTON_PRIMARY,
   BUTTON_SECONDARY,
@@ -39,16 +39,13 @@ import {
   LABEL,
   PANEL,
   SECTION_TITLE,
-  SELECT,
 } from "@/components/ui/styles";
 import { STUDY_REQUEST_DAYS, STUDY_REQUEST_NOTE_MAX_LENGTH } from "@/lib/limits";
-import type { Department } from "@/lib/sessions";
 import type { StudyRequestGroup } from "@/lib/study-requests";
 
 export type StudyRequestsProps = {
   requests: StudyRequestGroup[];
   /** For the form's department picker, as on the create-session form. */
-  departments: Department[];
 };
 
 /** `CS 3251`, the way a student says it. */
@@ -56,7 +53,7 @@ function courseName(course: StudyRequestGroup["course"]): string {
   return `${course.departmentCode} ${course.number}`;
 }
 
-export default function StudyRequests({ requests, departments }: StudyRequestsProps) {
+export default function StudyRequests({ requests }: StudyRequestsProps) {
   const [asking, setAsking] = useState(false);
   const headingId = useId();
 
@@ -81,7 +78,7 @@ export default function StudyRequests({ requests, departments }: StudyRequestsPr
       )}
 
       {asking ? (
-        <AskForm departments={departments} onDone={() => setAsking(false)} />
+        <AskForm onDone={() => setAsking(false)} />
       ) : (
         <button
           type="button"
@@ -162,15 +159,12 @@ function WithdrawButton({ requestId, course }: { requestId: string; course: stri
 }
 
 function AskForm({
-  departments,
   onDone,
 }: {
-  departments: Department[];
   onDone: () => void;
 }) {
   const [state, formAction, pending] = useActionState(requestSession, {});
   const fieldId = useId();
-  const departmentId = `${fieldId}-department`;
   const courseId = `${fieldId}-course`;
   const noteId = `${fieldId}-note`;
 
@@ -188,12 +182,10 @@ function AskForm({
     wasPending.current = pending;
   }, [pending, state.formError, state.fieldErrors, onDone]);
 
-  // The department the course typeahead should look in, tracked here because
-  // CourseNumberInput needs it as a prop, not off the DOM.
-  const [department, setDepartment] = useState(state.values?.departmentCode ?? "");
-
   const errorFor = (field: "departmentCode" | "courseNumber" | "note") =>
     state.fieldErrors?.[field]?.[0];
+  // The course box carries both halves of the course (#115).
+  const courseError = errorFor("departmentCode") ?? errorFor("courseNumber");
 
   return (
     <form action={formAction} className="mt-4 flex flex-col gap-4 border-t border-line pt-4">
@@ -203,55 +195,22 @@ function AskForm({
         </p>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className={FIELD}>
-          <label htmlFor={departmentId} className={LABEL}>
-            Department
-          </label>
-          <select
-            id={departmentId}
-            name="departmentCode"
-            // React re-applies a select's defaultValue only on mount, and it
-            // resets the form when the action finishes -- so remount it with
-            // the submitted value. See FormState in src/lib/validation.ts.
-            key={state.values?.departmentCode}
-            defaultValue={state.values?.departmentCode ?? ""}
-            onChange={(event) => setDepartment(event.target.value)}
-            aria-invalid={Boolean(errorFor("departmentCode"))}
-            aria-describedby={errorFor("departmentCode") ? `${departmentId}-error` : undefined}
-            className={SELECT}
-          >
-            <option value="">Choose a department</option>
-            {departments.map((option) => (
-              <option key={option.code} value={option.code}>
-                {option.name ? `${option.code} — ${option.name}` : option.code}
-              </option>
-            ))}
-          </select>
-          {errorFor("departmentCode") && (
-            <p id={`${departmentId}-error`} role="alert" className={FIELD_ERROR}>
-              {errorFor("departmentCode")}
-            </p>
-          )}
-        </div>
-
-        <div className={FIELD}>
-          <label htmlFor={courseId} className={LABEL}>
-            Course number
-          </label>
-          <CourseNumberInput
-            id={courseId}
-            departmentCode={department}
-            defaultValue={state.values?.courseNumber}
-            aria-invalid={Boolean(errorFor("courseNumber"))}
-            aria-describedby={errorFor("courseNumber") ? `${courseId}-error` : undefined}
-          />
-          {errorFor("courseNumber") && (
-            <p id={`${courseId}-error`} role="alert" className={FIELD_ERROR}>
-              {errorFor("courseNumber")}
-            </p>
-          )}
-        </div>
+      <div className={FIELD}>
+        <label htmlFor={courseId} className={LABEL}>
+          Course
+        </label>
+        <CourseBox
+          id={courseId}
+          defaultValue={state.values?.course}
+          aria-invalid={Boolean(courseError)}
+          aria-describedby={courseError ? `${courseId}-error` : undefined}
+          className={INPUT}
+        />
+        {courseError && (
+          <p id={`${courseId}-error`} role="alert" className={FIELD_ERROR}>
+            {courseError}
+          </p>
+        )}
       </div>
 
       <div className={FIELD}>

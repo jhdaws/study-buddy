@@ -39,6 +39,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useMemo, useState } from "react";
 
+import CourseBox from "@/components/CourseBox";
 import MapUnavailable from "@/components/MapUnavailable";
 import SessionCard from "@/components/SessionCard";
 import Icon from "@/components/ui/Icon";
@@ -48,6 +49,7 @@ import { formatCourseCode } from "@/lib/format";
 import {
   COURSE_PARAM,
   formatCourseParam,
+  parseCourseText,
   type CourseFilter,
 } from "@/lib/session-course";
 import { sessionView, VIEW_PARAM, type SessionView } from "@/lib/session-map";
@@ -120,6 +122,7 @@ export default function SessionBrowser({
 }: SessionBrowserProps) {
   const [filters, setFilters] = useState<SessionFilters>(NO_FILTERS);
   const searchId = useId();
+  const courseBoxId = useId();
   const searchParams = useSearchParams();
   const router = useRouter();
   const view = sessionView(searchParams.get(VIEW_PARAM));
@@ -200,6 +203,41 @@ export default function SessionBrowser({
             className="block h-12 min-h-11 w-full rounded-xl border border-field bg-white pr-4 pl-11 text-base text-ink placeholder:text-ink-2/80 focus:border-signal focus:ring-4 focus:ring-signal/15 focus:outline-none"
           />
         </div>
+        {/* The course box (#115): any course in the catalogue, not only the
+            ones with a chip. A plain GET form underneath, so it filters
+            without JavaScript too -- parseCourseParam() reads the box's
+            text. With JavaScript, a pick filters straight away. */}
+        <form
+          action="/sessions"
+          method="get"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const text = new FormData(event.currentTarget).get(COURSE_PARAM);
+            showCourse(parseCourseText(typeof text === "string" ? text : ""));
+          }}
+          className="flex gap-2"
+        >
+          <label htmlFor={courseBoxId} className="sr-only">
+            Filter by course
+          </label>
+          <div className="min-w-0 flex-1">
+            <CourseBox
+              // Remount when the filter changes, so the box shows it.
+              key={activeCourseKey ?? "all"}
+              id={courseBoxId}
+              name={COURSE_PARAM}
+              defaultValue={courseFilter ? formatCourseCode(courseFilter) : ""}
+              placeholder="Filter by course, e.g. CS 3251"
+              onPick={(course) =>
+                showCourse({ departmentCode: course.departmentCode, number: course.number })
+              }
+              className="block h-12 min-h-11 w-full rounded-xl border border-field bg-white px-4 text-base text-ink placeholder:text-ink-2/80 focus:border-signal focus:ring-4 focus:ring-signal/15 focus:outline-none"
+            />
+          </div>
+          <button type="submit" className={`${BUTTON_SECONDARY} shrink-0`}>
+            Filter
+          </button>
+        </form>
         {courseChips.length > 0 && (
           <div
             role="group"

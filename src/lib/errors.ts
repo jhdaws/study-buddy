@@ -111,13 +111,17 @@ const RAISED_MESSAGES: Record<string, string> = {
   not_signed_in: "You've been signed out. Sign in again and try.",
   display_name_required: "Add a display name before hosting a session.",
   starts_in_past: "That start time has already passed.",
-  department_required: "Choose or add a department.",
+  department_required: "Choose a course from the list, or type one like CS 3251.",
+  // S9 (#115): get_or_create_course refuses a department outside the
+  // catalogue (*_s9_closed_departments.sql).
+  unknown_department:
+    "That department isn't in the Vanderbilt catalogue. Choose a course from the list.",
   invalid_course_number: "Enter a 4-digit course number, like 3251 or 2100W.",
   // SEC-03: the catalogue trigger (SQLSTATE PT429). It fires inside
   // get_or_create_course too, which is how it reaches the create form.
   catalogue_limit_reached:
-    "You've added a lot of new courses and departments lately — the limit is " +
-    `${CATALOGUE_INSERTS_PER_HOUR} of each an hour and ${CATALOGUE_INSERTS_PER_DAY} a day. ` +
+    "You've added a lot of new courses lately — the limit is " +
+    `${CATALOGUE_INSERTS_PER_HOUR} an hour and ${CATALOGUE_INSERTS_PER_DAY} a day. ` +
     "Choose one that's already listed, or try again later.",
   // S5: join_session and leave_session.
   session_not_found: "That session doesn't exist anymore.",
