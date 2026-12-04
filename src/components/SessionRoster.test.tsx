@@ -9,7 +9,11 @@ import SessionRoster, { type SessionRosterProps } from "./SessionRoster";
 
 // The real actions are a "use server" module that imports server-only code;
 // the database's side of joining is tested in tests/db/join-leave-session.test.ts.
-vi.mock("@/app/sessions/actions", () => ({ joinSession: vi.fn(), leaveSession: vi.fn() }));
+vi.mock("@/app/sessions/actions", () => ({
+  joinSession: vi.fn(),
+  leaveSession: vi.fn(),
+  removeAttendee: vi.fn(),
+}));
 // Same for the report action (US-18); tests/db/reports.test.ts has its rules.
 vi.mock("@/app/reports/actions", () => ({ reportUser: vi.fn() }));
 // Same for block/unblock (US-22); tests/db/blocks.test.ts has its rules.
@@ -54,7 +58,12 @@ function renderRoster(overrides: Partial<SessionRosterProps> = {}) {
 function rosterButtons(): HTMLElement[] {
   return screen.queryAllByRole("button").filter((button) => {
     const label = button.getAttribute("aria-label") ?? "";
-    return !label.startsWith("Report ") && !label.startsWith("Block ") && !label.startsWith("Unblock ");
+    return (
+      !label.startsWith("Report ") &&
+      !label.startsWith("Block ") &&
+      !label.startsWith("Unblock ") &&
+      !label.startsWith("Remove ")
+    );
   });
 }
 
@@ -148,6 +157,25 @@ describe("SessionRoster", () => {
 
     expect(screen.getByText("You're hosting this session.")).toBeTruthy();
     expect(rosterButtons()).toEqual([]);
+  });
+
+  it("offers Remove on every attendee but the host themselves (US-13)", () => {
+    renderRoster({
+      viewerId: "host",
+      action: "hosting",
+      attendees: [
+        { userId: "host", displayName: "Priya", isHost: true },
+        { userId: "alex", displayName: "Alex", isHost: false },
+      ],
+    });
+
+    expect(screen.getByRole("button", { name: "Remove Alex" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Remove Priya" })).toBeNull();
+  });
+
+  it("hides Remove when the viewer is not the host", () => {
+    renderRoster({ viewerId: "me", action: "leave" });
+    expect(screen.queryByRole("button", { name: /^Remove / })).toBeNull();
   });
 
   it("says a cancelled session was cancelled, with no button", () => {

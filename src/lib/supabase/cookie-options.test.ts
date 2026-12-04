@@ -43,9 +43,12 @@ afterEach(() => {
 });
 
 describe("Supabase auth cookie lifetime (SEC-16)", () => {
-  it("is 7 days, not @supabase/ssr's 400", () => {
+  it("is 7 days, not @supabase/ssr's 400, with a fixed cookie name (BUG-24)", () => {
     expect(SESSION_COOKIE_MAX_AGE_SECONDS).toBe(7 * 24 * 60 * 60);
-    expect(SUPABASE_COOKIE_OPTIONS).toEqual({ maxAge: SESSION_COOKIE_MAX_AGE_SECONDS });
+    expect(SUPABASE_COOKIE_OPTIONS).toEqual({
+      name: "sb-study-buddy-auth-token",
+      maxAge: SESSION_COOKIE_MAX_AGE_SECONDS,
+    });
   });
 
   it("is passed by the server, proxy and browser clients", async () => {
@@ -59,7 +62,12 @@ describe("Supabase auth cookie lifetime (SEC-16)", () => {
 
     expect(seen.options).toHaveLength(3);
     for (const options of seen.options) {
-      expect(options).toMatchObject({ cookieOptions: { maxAge: SESSION_COOKIE_MAX_AGE_SECONDS } });
+      expect(options).toMatchObject({
+        cookieOptions: {
+          name: "sb-study-buddy-auth-token",
+          maxAge: SESSION_COOKIE_MAX_AGE_SECONDS,
+        },
+      });
     }
   });
 });

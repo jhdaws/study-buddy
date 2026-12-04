@@ -1,6 +1,6 @@
 {
   "name": "study-buddy",
-  "version": "0.1.0",
+  "version": "1.0.0-rc1",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -13,6 +13,7 @@
     "test:coverage": "vitest run --coverage",
     "test:db": "vitest run --config vitest.db.config.mts",
     "test:e2e": "playwright test",
+    "test:smoke": "playwright test --config=playwright.smoke.config.ts",
     "db:start": "supabase start && npm run db:seed:locations",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset && npm run db:seed:locations",
