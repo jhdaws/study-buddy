@@ -1,9 +1,8 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createSession, type CreateSessionState } from "@/app/sessions/actions";
 import { fetchCourseSuggestions } from "@/lib/course-search";
-import { fixtureDepartments } from "@/lib/fixtures";
 import { AUTOCOMPLETE_URL } from "@/lib/place-search";
 import type { CourseSuggestion } from "@/lib/sessions";
 import { formValues } from "@/lib/validation";
@@ -20,8 +19,6 @@ vi.mock("@/components/LocationMap", () => ({ default: () => null }));
 
 const createSessionMock = vi.mocked(createSession);
 const fetchSuggestionsMock = vi.mocked(fetchCourseSuggestions);
-
-const departments = fixtureDepartments(); // CHEM, CS, ECON, MATH, PHYS
 
 beforeEach(() => {
   // The form reads and shows campus (Nashville) time whatever the device's
@@ -71,14 +68,14 @@ function expectFieldError(input: HTMLElement, message: string) {
   expect(alert?.textContent).toBe(message);
 }
 
-const COURSE_LABEL = "Course number";
+const COURSE_LABEL = "Course";
 
 describe("<CreateSessionForm> errors and values", () => {
   it("renders each field error beside its input, linked for assistive technology", () => {
     const state: CreateSessionState = {
       fieldErrors: {
-        departmentCode: ["Choose or add a department."],
-        courseNumber: ["Enter a course number."],
+        departmentCode: ["Choose a course from the list, or type one like CS 3251."],
+        courseNumber: ["Choose a course from the list, or type one like CS 3251."],
         topic: ["Say what you'll be studying."],
         placeId: ["Choose a location."],
         locationLabel: ["Give the location a name."],
@@ -90,10 +87,10 @@ describe("<CreateSessionForm> errors and values", () => {
       formError: "Something went wrong saving the session.",
       values: {},
     };
-    render(<CreateSessionForm departments={departments} initialState={state} />);
+    render(<CreateSessionForm initialState={state} />);
 
-    expectFieldError(field("Department"), "Choose or add a department.");
-    expectFieldError(field(COURSE_LABEL), "Enter a course number.");
+    // One box for both halves of the course (#115).
+    expectFieldError(field(COURSE_LABEL), "Choose a course from the list, or type one like CS 3251.");
     expectFieldError(field("What are you studying?"), "Say what you'll be studying.");
     expectFieldError(field("Place"), "Choose a location.");
     expectFieldError(field("Location name"), "Give the location a name.");
@@ -108,13 +105,13 @@ describe("<CreateSessionForm> errors and values", () => {
   });
 
   it("keeps hints linked and marks nothing invalid when there are no errors", () => {
-    render(<CreateSessionForm departments={departments} />);
+    render(<CreateSessionForm />);
 
     expect(screen.queryAllByRole("alert")).toHaveLength(0);
     const course = field(COURSE_LABEL);
     expect(course.getAttribute("aria-invalid")).toBeNull();
     expect(document.getElementById(course.getAttribute("aria-describedby")!)?.textContent).toMatch(
-      /Like 3251/,
+      /Search by code or name/,
     );
   });
 
@@ -122,8 +119,7 @@ describe("<CreateSessionForm> errors and values", () => {
     const state: CreateSessionState = {
       fieldErrors: { topic: ["Say what you'll be studying."] },
       values: {
-        departmentCode: "MATH",
-        courseNumber: "2410",
+        course: "MATH 2410 · Methods of Linear Algebra",
         topic: "",
         room: "Group study room 3",
         placeId: "ChIJ-FAKE-central-library",
@@ -133,10 +129,9 @@ describe("<CreateSessionForm> errors and values", () => {
         capacity: "3",
       },
     };
-    render(<CreateSessionForm departments={departments} initialState={state} />);
+    render(<CreateSessionForm initialState={state} />);
 
-    expect(field("Department").value).toBe("MATH");
-    expect(field(COURSE_LABEL).value).toBe("2410");
+    expect(field(COURSE_LABEL).value).toBe("MATH 2410 · Methods of Linear Algebra");
     expect(field(/^Room/).value).toBe("Group study room 3");
     expect(field("Place").value).toBe("ChIJ-FAKE-central-library");
     expect(field("Location name").value).toBe("Library, 3rd floor");
@@ -145,23 +140,22 @@ describe("<CreateSessionForm> errors and values", () => {
     expect(field("How many people, including you?").value).toBe("3");
 
     const data = submitted();
-    expect(data.get("departmentCode")).toBe("MATH");
+    expect(data.get("course")).toBe("MATH 2410 · Methods of Linear Algebra");
     expect(data.get("placeId")).toBe("ChIJ-FAKE-central-library");
     expect(data.get("startsAt")).toBe("2026-10-01T19:30:00.000Z");
     expect(data.get("endsAt")).toBe("2026-10-01T21:00:00.000Z");
   });
 
-  it("keeps everything the host entered across failed submits, the department select included", async () => {
+  it("keeps everything the host entered across failed submits, the course box included", async () => {
     // The action refuses every time, the way createSession does on a
     // validation error: field errors plus the submitted values.
     createSessionMock.mockImplementation(async (_prev, formData) => ({
       fieldErrors: { topic: ["Say what you'll be studying."] },
       values: formValues(formData),
     }));
-    render(<CreateSessionForm departments={departments} />);
+    render(<CreateSessionForm />);
 
-    change(field("Department"), "CS");
-    change(field(COURSE_LABEL), "3251");
+    change(field(COURSE_LABEL), "CS 3251");
     change(field("Place"), "ChIJ-FAKE-central-library");
     change(field(/^Room/), "Room 204");
     change(field("Starts"), "2026-10-01T14:30");
@@ -169,8 +163,7 @@ describe("<CreateSessionForm> errors and values", () => {
     change(field("How many people, including you?"), "4");
 
     const expected = {
-      departmentCode: "CS",
-      courseNumber: "3251",
+      course: "CS 3251",
       topic: "",
       room: "Room 204",
       placeId: "ChIJ-FAKE-central-library",
@@ -197,7 +190,7 @@ describe("<CreateSessionForm> errors and values", () => {
     createSessionMock.mockImplementation(
       () => new Promise<CreateSessionState>((resolve) => (finish = resolve)),
     );
-    render(<CreateSessionForm departments={departments} />);
+    render(<CreateSessionForm />);
 
     await submit();
     const button = screen.getByRole("button", { name: "Creating session…" });
@@ -211,30 +204,23 @@ describe("<CreateSessionForm> errors and values", () => {
 });
 
 describe("<CreateSessionForm> fields", () => {
-  it("swaps in a text input for a new department, submitted as departmentCode", () => {
-    render(<CreateSessionForm departments={departments} />);
-    expect(screen.queryByLabelText("New department code")).toBeNull();
-
-    change(field("Department"), "__add__");
-    change(field("New department code"), "BME");
-
-    // Only the text input is submitted; the select has no name while adding.
-    expect(submitted().getAll("departmentCode")).toEqual(["BME"]);
+  it("has no department picker and no way to add a department (#115)", () => {
+    render(<CreateSessionForm />);
+    expect(screen.queryByLabelText("Department")).toBeNull();
+    expect(screen.queryByText(/add a department/i)).toBeNull();
+    // One field carries the course; the action splits it (withCourseText).
+    expect(submitted().has("departmentCode")).toBe(false);
+    expect(submitted().has("courseNumber")).toBe(false);
+    expect(submitted().get("course")).toBe("");
   });
 
-  it("reopens in 'add' mode when the submitted department is not in the list", () => {
-    render(
-      <CreateSessionForm
-        departments={departments}
-        initialState={{ values: { departmentCode: "BME" } }}
-      />,
-    );
-    expect(field("Department").value).toBe("__add__");
-    expect(field("New department code").value).toBe("BME");
+  it("prefills the course box from a department and number (edit page, a study request's link)", () => {
+    render(<CreateSessionForm initialState={{ values: { departmentCode: "CS", courseNumber: "3251" } }} />);
+    expect(field(COURSE_LABEL).value).toBe("CS 3251");
   });
 
   it("prefills the location name from the picker, but never over the host's own", () => {
-    render(<CreateSessionForm departments={departments} />);
+    render(<CreateSessionForm />);
     const label = field("Location name");
 
     change(field("Place"), "ChIJ-FAKE-featheringill-hall");
@@ -252,7 +238,7 @@ describe("<CreateSessionForm> fields", () => {
   });
 
   it("submits the times as ISO instants, never the raw local values", () => {
-    render(<CreateSessionForm departments={departments} />);
+    render(<CreateSessionForm />);
 
     change(field("Starts"), "2026-12-01T09:00");
     change(field("Ends"), "2026-12-01T11:00");
@@ -265,36 +251,36 @@ describe("<CreateSessionForm> fields", () => {
   });
 });
 
-describe("<CreateSessionForm> course typeahead", () => {
+describe("<CreateSessionForm> course box (#115)", () => {
   const suggestions: CourseSuggestion[] = [
     { id: "c1", departmentCode: "CS", number: "3251", title: "Intermediate Software Design", sessionCount: 2 },
     { id: "c2", departmentCode: "CS", number: "2201", title: "Program Design and Data Structures", sessionCount: 0 },
   ];
 
-  it("suggests courses in the chosen department with how often each was used", async () => {
+  it("searches the whole catalogue and shows code, title and how often each was used", async () => {
     fetchSuggestionsMock.mockResolvedValue(suggestions);
-    render(<CreateSessionForm departments={departments} />);
+    render(<CreateSessionForm />);
 
-    change(field("Department"), "CS");
-    change(field(COURSE_LABEL), "3");
+    change(field(COURSE_LABEL), "cs 3");
 
     const option = await screen.findByRole("option", { name: /CS 3251/ });
     expect(option.textContent).toMatch(/Intermediate Software Design/);
     expect(option.textContent).toMatch(/2 sessions/);
-    expect(screen.getByRole("option", { name: /CS 2201/ }).textContent).toMatch(/No sessions yet/);
-    expect(fetchSuggestionsMock).toHaveBeenLastCalledWith("CS", "3", expect.anything());
+    expect(screen.getByRole("option", { name: /CS 2201/ }).textContent).not.toMatch(/session/);
+    expect(fetchSuggestionsMock).toHaveBeenLastCalledWith("cs 3", expect.anything());
+    expect(screen.getByText("2 courses found.")).toBeTruthy();
 
     fireEvent.click(option);
-    expect(field(COURSE_LABEL).value).toBe("3251");
+    expect(field(COURSE_LABEL).value).toBe("CS 3251 · Intermediate Software Design");
+    expect(submitted().get("course")).toBe("CS 3251 · Intermediate Software Design");
     expect(screen.queryByRole("listbox")).toBeNull();
   });
 
   it("picks a suggestion with the arrow keys and Enter", async () => {
     fetchSuggestionsMock.mockResolvedValue(suggestions);
-    render(<CreateSessionForm departments={departments} />);
-    change(field("Department"), "CS");
+    render(<CreateSessionForm />);
     const input = field(COURSE_LABEL);
-    change(input, "2");
+    change(input, "program");
     await screen.findByRole("listbox");
 
     fireEvent.keyDown(input, { key: "ArrowDown" });
@@ -303,35 +289,26 @@ describe("<CreateSessionForm> course typeahead", () => {
       screen.getByRole("option", { name: /CS 2201/ }).id,
     );
     fireEvent.keyDown(input, { key: "Enter" });
-    expect(input.value).toBe("2201");
+    expect(input.value).toBe("CS 2201 · Program Design and Data Structures");
   });
 
-  it("offers to create a course nobody has studied yet", async () => {
-    render(<CreateSessionForm departments={departments} />);
-    change(field("Department"), "CS");
-    change(field(COURSE_LABEL), "9999");
+  it("explains a typed course the catalogue does not have, and keeps it", async () => {
+    render(<CreateSessionForm />);
+    act(() => field(COURSE_LABEL).focus());
+    change(field(COURSE_LABEL), "CS 8395");
 
-    const option = await screen.findByRole("option", {
-      name: "Nobody's studied CS 9999 yet — create it?",
-    });
-    fireEvent.click(option);
-    expect(field(COURSE_LABEL).value).toBe("9999");
+    expect(
+      await screen.findByText(/CS 8395 isn.t in the catalogue. If it.s a real course, it will be added without a title./),
+    ).toBeTruthy();
+    expect(screen.getByText("No courses found.")).toBeTruthy();
     expect(screen.queryByRole("listbox")).toBeNull();
+    expect(submitted().get("course")).toBe("CS 8395");
   });
 
-  it("looks courses up in a department the host is adding", async () => {
-    render(<CreateSessionForm departments={departments} />);
-    change(field("Department"), "__add__");
-    change(field("New department code"), "BME");
-    change(field(COURSE_LABEL), "1000");
-
-    await screen.findByRole("option", { name: /Nobody's studied BME 1000 yet/ });
-    expect(fetchSuggestionsMock).toHaveBeenLastCalledWith("BME", "1000", expect.anything());
-  });
-
-  it("does not look anything up before a department is chosen", async () => {
-    render(<CreateSessionForm departments={departments} />);
-    change(field(COURSE_LABEL), "3251");
+  it("does not look anything up for an empty box", async () => {
+    render(<CreateSessionForm />);
+    act(() => field(COURSE_LABEL).focus());
+    change(field(COURSE_LABEL), "   ");
 
     await new Promise((resolve) => setTimeout(resolve, 300));
     expect(fetchSuggestionsMock).not.toHaveBeenCalled();
@@ -341,51 +318,65 @@ describe("<CreateSessionForm> course typeahead", () => {
   it("cancels the previous lookup when the host keeps typing", async () => {
     // Never answers, so the first request is still in flight.
     fetchSuggestionsMock.mockImplementation(() => new Promise(() => {}));
-    render(<CreateSessionForm departments={departments} />);
-    change(field("Department"), "CS");
+    render(<CreateSessionForm />);
     const input = field(COURSE_LABEL);
 
-    change(input, "3");
+    change(input, "cs");
     await waitFor(() => expect(fetchSuggestionsMock).toHaveBeenCalledTimes(1));
-    const firstSignal = fetchSuggestionsMock.mock.calls[0][2]?.signal;
+    const firstSignal = fetchSuggestionsMock.mock.calls[0][1]?.signal;
     expect(firstSignal?.aborted).toBe(false);
 
-    change(input, "32");
+    change(input, "cs 32");
     expect(firstSignal?.aborted).toBe(true);
     await waitFor(() => expect(fetchSuggestionsMock).toHaveBeenCalledTimes(2));
-    expect(fetchSuggestionsMock.mock.calls[1].slice(0, 2)).toEqual(["CS", "32"]);
+    expect(fetchSuggestionsMock.mock.calls[1][0]).toBe("cs 32");
   });
 
   it("debounces: quick keystrokes send one request", async () => {
-    render(<CreateSessionForm departments={departments} />);
-    change(field("Department"), "CS");
+    render(<CreateSessionForm />);
     const input = field(COURSE_LABEL);
 
-    change(input, "3");
-    change(input, "32");
-    change(input, "325");
+    change(input, "c");
+    change(input, "cs");
+    change(input, "cs 3");
     await waitFor(() => expect(fetchSuggestionsMock).toHaveBeenCalled());
     await new Promise((resolve) => setTimeout(resolve, 300));
     expect(fetchSuggestionsMock).toHaveBeenCalledTimes(1);
-    expect(fetchSuggestionsMock).toHaveBeenCalledWith("CS", "325", expect.anything());
+    expect(fetchSuggestionsMock).toHaveBeenCalledWith("cs 3", expect.anything());
   });
 
-  it("stays usable when suggestions fail to load", async () => {
+  it("stays usable when search fails to load", async () => {
     fetchSuggestionsMock.mockRejectedValue(new Error("Course search failed with HTTP 500"));
-    render(<CreateSessionForm departments={departments} />);
-    change(field("Department"), "CS");
+    render(<CreateSessionForm />);
     act(() => field(COURSE_LABEL).focus());
-    change(field(COURSE_LABEL), "3251");
+    change(field(COURSE_LABEL), "CS 3251");
 
-    expect(await screen.findByText(/Suggestions aren.t available right now/)).toBeTruthy();
-    expect(submitted().get("courseNumber")).toBe("3251");
+    expect(await screen.findByText(/Course search isn.t available right now/)).toBeTruthy();
+    expect(submitted().get("course")).toBe("CS 3251");
     expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
+  it("is a 44px, text-base combobox that a screen reader can follow", async () => {
+    fetchSuggestionsMock.mockResolvedValue(suggestions);
+    render(<CreateSessionForm />);
+    const input = field(COURSE_LABEL);
+    expect(input.getAttribute("role")).toBe("combobox");
+    expect(input.className).toMatch(/text-base/);
+    expect(input.getAttribute("aria-expanded")).toBe("false");
+
+    change(input, "cs");
+    const listbox = await screen.findByRole("listbox");
+    expect(input.getAttribute("aria-expanded")).toBe("true");
+    expect(input.getAttribute("aria-controls")).toBe(listbox.id);
+    for (const option of within(listbox).getAllByRole("option")) {
+      expect(option.className).toMatch(/min-h-11/);
+    }
   });
 });
 
 describe("<CreateSessionForm> capacity stepper and preview", () => {
   it("steps capacity up from the minimum and never below it", () => {
-    render(<CreateSessionForm departments={departments} />);
+    render(<CreateSessionForm />);
     const capacity = field("How many people, including you?");
     expect(capacity.value).toBe("");
 
@@ -400,19 +391,20 @@ describe("<CreateSessionForm> capacity stepper and preview", () => {
   });
 
   it("previews the card classmates will see as the host fills the form", () => {
-    const { container } = render(<CreateSessionForm departments={departments} />);
+    const { container } = render(<CreateSessionForm />);
     const preview = () => container.querySelector("figure")!;
     expect(preview().getAttribute("aria-hidden")).toBe("true");
     expect(preview().textContent).toContain("What you're studying");
 
-    change(field("Department"), "CS");
+    change(field(COURSE_LABEL), "CS 3251");
+    fireEvent.input(field(COURSE_LABEL));
     change(field("What are you studying?"), "Design patterns review");
     fireEvent.input(field("What are you studying?"));
     fireEvent.click(screen.getByRole("button", { name: "One more person" }));
     fireEvent.click(screen.getByRole("button", { name: "One more person" }));
 
     expect(preview().textContent).toContain("Design patterns review");
-    expect(preview().textContent).toContain("CS");
+    expect(preview().textContent).toContain("CS 3251");
     expect(preview().textContent).toContain("2 seats left");
     expect(preview().textContent).toContain("Hosted by you");
   });
@@ -451,7 +443,7 @@ describe("<CreateSessionForm> with the Google picker (M2)", () => {
 
   it("prefills the label, and the pick survives the re-renders later typing causes (BUG-15)", async () => {
     createSessionMock.mockResolvedValue({});
-    render(<CreateSessionForm departments={departments} />);
+    render(<CreateSessionForm />);
 
     const place = field("Place");
     fireEvent.focus(place);

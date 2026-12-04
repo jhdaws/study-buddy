@@ -838,7 +838,7 @@ describe("requestSession", () => {
 
     const state = await requestSession({}, askForm());
 
-    expect(state.formError).toBe("Choose or add a department.");
+    expect(state.formError).toBe("Choose a course from the list, or type one like CS 3251.");
     expect(server.from).not.toHaveBeenCalled();
   });
 

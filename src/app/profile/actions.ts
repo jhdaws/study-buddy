@@ -43,8 +43,8 @@ const NO_PROFILE_MESSAGE =
  *
  * Form fields (profileSchema's keys): `major`, `minor`, `classYear`, and
  * `courses` repeated once per course (`CS 3251`). A course still typed into
- * the form's "add a course" row -- `courseDepartment` and `courseNumber` --
- * when Save is pressed is saved too, so pressing Enter there does not lose it.
+ * the form's "add a course" box -- `course` (#115) -- when Save is pressed is
+ * saved too, so pressing Enter there does not lose it.
  *
  * Courses are created on use, as the session form's are (S2's
  * get_or_create_course). The profile's course list is then made to match:
@@ -56,10 +56,8 @@ export async function saveProfile(_prev: ProfileState, formData: FormData): Prom
   const user = await requireUser();
 
   const courses = formData.getAll("courses").filter((value) => typeof value === "string");
-  const draft = String(formData.get("courseNumber") ?? "").trim();
-  if (draft !== "") {
-    courses.push(`${String(formData.get("courseDepartment") ?? "").trim()} ${draft}`);
-  }
+  const draft = String(formData.get("course") ?? "").trim();
+  if (draft !== "") courses.push(draft);
 
   const parsed = profileSchema.safeParse({
     major: formData.get("major") ?? undefined,
