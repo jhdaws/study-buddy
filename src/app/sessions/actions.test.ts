@@ -10,6 +10,7 @@ import {
   editSession,
   joinSession,
   leaveSession,
+  removeAttendee,
   requestSession,
   sendMessage,
   withdrawRequest,
@@ -198,6 +199,11 @@ describe("createSession: stops early", () => {
   });
 });
 
+/** Every structured line written to console.error (V6, src/lib/log.ts), parsed. */
+function errorLines(): Record<string, unknown>[] {
+  return vi.mocked(console.error).mock.calls.map((args) => JSON.parse(args[0] as string));
+}
+
 describe("createSession: database refusals", () => {
   it("maps a course refusal to our own message, logs the original, and stops", async () => {
     rpcReplies({ data: null, error: { code: "P0001", message: "invalid_course_number" } }, null);
@@ -206,10 +212,15 @@ describe("createSession: database refusals", () => {
 
     expect(state.formError).toBe("Enter a 4-digit course number, like 3251 or 2100W.");
     expect(server.rpc).toHaveBeenCalledTimes(1);
-    expect(console.error).toHaveBeenCalledWith("createSession: get_or_create_course failed", {
-      code: "P0001",
-      message: "invalid_course_number",
-    });
+    expect(errorLines()).toContainEqual(
+      expect.objectContaining({
+        level: "error",
+        event: "create_session_failed",
+        message: "createSession: get_or_create_course failed",
+        reason: "invalid_course_number",
+        code: "P0001",
+      }),
+    );
   });
 
   it("maps a session refusal to our own message and keeps the form values", async () => {
@@ -241,10 +252,11 @@ describe("createSession: database refusals", () => {
 
     expect(state.formError).toBe("Something went wrong on our side. Try again in a moment.");
     expect(state.formError).not.toMatch(/sessions|constraint|violates/);
-    expect(console.error).toHaveBeenCalledWith(
-      "createSession: create_session failed",
-      expect.objectContaining({ code: "23503" }),
+    expect(errorLines()).toContainEqual(
+      expect.objectContaining({ message: "createSession: create_session failed", code: "23503" }),
     );
+    // The log keeps the code, not Postgres's text, which can quote input (V6).
+    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toMatch(/violates/);
   });
 });
 
@@ -284,10 +296,13 @@ describe("createSession: place lookup rate limit (SEC-05)", () => {
 
     await createSession({}, form());
 
-    expect(console.error).toHaveBeenCalledWith("createSession: consume_rate_limit failed", {
-      code: "PT429",
-      message: "place_lookup_rate_limited",
-    });
+    expect(errorLines()).toContainEqual(
+      expect.objectContaining({
+        message: "createSession: consume_rate_limit failed",
+        reason: "place_lookup_rate_limited",
+        code: "PT429",
+      }),
+    );
     expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toMatch(/ChIJ|u1|Priya/);
   });
 
@@ -348,10 +363,14 @@ describe("joinSession: database refusals", () => {
 
     expect(state).toEqual({ error: "This session is full." });
     expect(cache.revalidatePath).not.toHaveBeenCalled();
-    expect(console.error).toHaveBeenCalledWith("joinSession: join_session failed", {
-      code: "P0001",
-      message: "session_full",
-    });
+    expect(errorLines()).toContainEqual(
+      expect.objectContaining({
+        event: "join_session_failed",
+        message: "joinSession: join_session failed",
+        reason: "session_full",
+        code: "P0001",
+      }),
+    );
   });
 
   it("never shows Postgres's own text for an unmapped error", async () => {
@@ -400,6 +419,62 @@ describe("leaveSession: database refusals", () => {
 
     expect(state).toEqual({ error: "As the host, you can't leave — cancel the session instead." });
     expect(cache.revalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+// removeAttendee() (S11, US-13). Authorization and the rejoin ban live in
+// remove_attendee / join_session (tests/db/remove-attendee.test.ts). These
+// check the RPC args, revalidation, and that refusals never show raw text.
+
+describe("removeAttendee: success", () => {
+  it("calls remove_attendee with the session and user ids and revalidates", async () => {
+    server.rpc.mockResolvedValue({ data: null, error: null });
+
+    const state = await removeAttendee("s1", "u2", {}, new FormData());
+
+    expect(state).toEqual({});
+    expect(server.rpc).toHaveBeenCalledWith("remove_attendee", {
+      p_session_id: "s1",
+      p_user_id: "u2",
+    });
+    expect(cache.revalidatePath).toHaveBeenCalledWith("/sessions/s1");
+    expect(cache.revalidatePath).toHaveBeenCalledWith("/sessions");
+  });
+});
+
+describe("removeAttendee: stops early", () => {
+  it("lets requireUser()'s redirect through for a signed-out student, before the RPC", async () => {
+    server.requireUser.mockRejectedValue(new Redirect("/login?next=%2Fsessions%2Fs1"));
+
+    await expect(removeAttendee("s1", "u2", {}, new FormData())).rejects.toBeInstanceOf(Redirect);
+    expect(server.rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("removeAttendee: database refusals", () => {
+  it("maps not_session_host to our own message and does not revalidate", async () => {
+    server.rpc.mockResolvedValue({
+      data: null,
+      error: { code: "P0001", message: "not_session_host" },
+    });
+
+    const state = await removeAttendee("s1", "u2", {}, new FormData());
+
+    expect(state).toEqual({ error: "Only the host can change or cancel this session." });
+    expect(cache.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("maps cannot_remove_self to our own message", async () => {
+    server.rpc.mockResolvedValue({
+      data: null,
+      error: { code: "P0001", message: "cannot_remove_self" },
+    });
+
+    const state = await removeAttendee("s1", "u1", {}, new FormData());
+
+    expect(state).toEqual({
+      error: "You can't remove yourself from the roster — cancel the session instead.",
+    });
   });
 });
 
@@ -935,7 +1010,8 @@ describe("sendMessage: security log (SEC-09)", () => {
 // ---------------------------------------------------------------------------
 // The security log (SEC-09, src/lib/security-log.ts): one line per refused
 // join or create, with the name the refusal was mapped by -- never
-// Postgres's own text. (console.error above keeps that, for debugging.)
+// Postgres's own text. The error log above (V6) keeps only the SQLSTATE and
+// that same name, under the request's ID.
 // ---------------------------------------------------------------------------
 
 const USER = "0b6f7a52-3c1d-4e2f-9a8b-7c6d5e4f3a2b";

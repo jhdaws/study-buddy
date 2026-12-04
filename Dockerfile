@@ -34,7 +34,10 @@ ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL \
 
 RUN npm run build \
   && rm -rf node_modules \
-  && rm -rf .next/cache
+  && rm -rf .next/cache \
+  # BUG-26: Next writes server source maps into standalone; strip them
+  # before the runner copies, so the runtime image has none.
+  && find .next/standalone -name '*.map' -delete
 
 # --- runtime -------------------------------------------------------------
 FROM node:22-bookworm-slim AS runner

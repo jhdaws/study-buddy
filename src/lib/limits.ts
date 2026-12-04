@@ -121,8 +121,18 @@ export const START_GRACE_MINUTES = 5;
  */
 export const SESSION_COOKIE_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
 
-/** The cookie options every Supabase client in the app passes. */
-export const SUPABASE_COOKIE_OPTIONS = { maxAge: SESSION_COOKIE_MAX_AGE_SECONDS } as const;
+/**
+ * The cookie options every Supabase client in the app passes.
+ *
+ * `name` is fixed on purpose (BUG-24): @supabase/ssr otherwise derives the
+ * storage key from the URL hostname, so a browser on 127.0.0.1 and a
+ * server on host.docker.internal would disagree about which cookie holds
+ * the session.
+ */
+export const SUPABASE_COOKIE_OPTIONS = {
+  name: "sb-study-buddy-auth-token",
+  maxAge: SESSION_COOKIE_MAX_AGE_SECONDS,
+} as const;
 
 /**
  * US-11: the academic profile. Major and minor are optional free text, 1 to

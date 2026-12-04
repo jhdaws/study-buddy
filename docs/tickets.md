@@ -19,22 +19,22 @@ documentation ticket (D8 to D13). The Must-have (P0) story issues carry the
 | --- | --- | --- | --- | --- |
 | V1 | Multi-stage Dockerfile; image built on PRs, pushed to GHCR on merge | Nate | #147 | 11/20 |
 | V2 | `docker-compose.yml`: one command runs the whole system | Nate | #148 | 11/20 |
-| V3 | Staging and production on Vercel via Actions, approval gate (closes W10, #54) | Jack | #149 | 12/1 |
-| V4 | Three smoke tests against staging that block promotion | Tapan | #150 | 12/1 |
+| V3 | Staging and production on Vercel via Actions, approval gate (closes W10, #54) — merged (#177); staging live since 2026-11-30, production path not yet run | Jack | #149 | 12/1 |
+| V4 | Three smoke tests against staging that block promotion — Playwright in `tests/smoke/`, wired in `smoke-tests.yml` | Nate (ops) / Tapan | #150 | 12/1 |
 | V5 | `/api/health`: version, commit SHA, database reachable | Moses | #151 | 12/1 |
 | V6 | Structured logs with request ID and level | Moses | #152 | 12/1 |
 | V7 | Sentry and an uptime alert on production | Moses | #153 | 12/6 |
 | V8 | Rollback drill (bad v1.0.1, detect, roll back, time it) | Tapan | #154 | 12/8 |
-| V9 | CHANGELOG, v1.0.0-rc1, v1.0.0 GitHub Release | Jack | #155 | 12/6, 12/8 |
+| V9 | CHANGELOG, v1.0.0-rc1, v1.0.0 GitHub Release — part 1 (CHANGELOG, version `1.0.0-rc1`, `docs/ops/release-checklist.md`) PR open, `s5-v9-changelog` | Jack | #155 | 12/6, 12/8 |
 | P5 | US-18 report a chat message | Moses | #156 | 12/6 |
-| S11 | US-13 remove an attendee | Nate | #157 | 12/6 |
+| S11 | US-13 remove an attendee — PR open, `s11-us-13-remove-attendee` (also BUG-24/25/26) | Nate | #157 | 12/6 |
 | N2 | US-10 reminders | Tapan | #158 | 12/6 |
 | S12 | US-14 ratings (stretch) | Tapan | #159 | 12/6 |
 | S13 | US-12 sessions near me (stretch) | Nate | #160 | 12/6 |
 | D8 | Hosting ADR and deployment diagram | Jack | #161 | 11/20 |
-| D9 | `docs/ops/RUNBOOK.md` | Jack | #162 | 12/6 |
-| D10 | README a stranger can follow | Jack | #163 | 12/8 |
-| D11 | Release pipeline stage diagram | Jack | #164 | 12/8 |
+| D9 | `docs/ops/RUNBOOK.md` — merged (#178) | Jack | #162 | 12/6 |
+| D10 | README a stranger can follow — merged (#180); grader accounts and screenshots are placeholders | Jack | #163 | 12/8 |
+| D11 | Release pipeline stage diagram — PR #181 open, `s5-d11-pipeline-diagram`, with the report's screenshot list | Jack | #164 | 12/8 |
 | D12 | Five most complex functions | Moses | #165 | 12/8 |
 | D13 | Sprint 5 report and AI log | Jack | #166 | 12/8 |
 | D14 | Release video | Moses | #167 | 12/8 |
@@ -209,7 +209,7 @@ flowchart LR
 #### W7 · Deploy migrations from CI
 **S · TASK-03 · P0 CI/CD · Jack**
 
-The hosted database changes only when someone runs `supabase db push` by hand, while Vercel deploys `main` on every merge. Once #31–#33 merge, production would run code calling `create_session` before the hosted database has it.
+The hosted database changes only when someone runs `supabase db push` by hand, while Vercel deployed `main` on every merge (until V3, #149: now only `.github/workflows/deploy.yml` deploys, and production only on a release tag). Once #31–#33 merge, production would run code calling `create_session` before the hosted database has it.
 - [ ] A job on push to `main`: `supabase link`, then `supabase db push` to the hosted project, with `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_PASSWORD` in a GitHub `production` environment
 - [ ] Runs only after `verify` and `db` pass for that commit
 - [ ] No `--include-seed`: reseeding the hosted project stays a deliberate, manual step
@@ -236,7 +236,7 @@ Sprint 3 needs 60%+ coverage and integration tests. The baseline is 77.2% branch
 - [x] `coverage.thresholds` in `vitest.config.mts` set to the new numbers, so coverage cannot quietly drop
 
 #### W10 · Preview deployments get their own database
-**M · Sprint 3 · P0 CI/CD · Jack**
+**M · Sprint 3 · P0 CI/CD · Jack** — superseded by V3 (#149): a second Supabase project as shared staging (ADR 0012). Vercel no longer builds a preview per branch (`vercel.json`); the only Preview deployment is staging, built by `.github/workflows/deploy.yml` from `main` with the staging project's settings. The boxes below are kept as written in Sprint 3.
 
 Every Vercel preview uses the production Supabase project (W1 set the same values for Production, Preview and Development), so a PR's preview runs new code against production's old schema and writes test data into production.
 - [ ] Decide: Supabase preview branches (a database per PR; disabled in the integration settings now, may need a paid plan) or a second, free Supabase project as shared staging

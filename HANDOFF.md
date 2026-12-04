@@ -71,9 +71,127 @@ spends its first hour rediscovering the same dead end.
 
 ---
 
+## 2026-12-04 · #186 (D12 complexity): main merged in
 
+**Branch:** `s5-d12-complexity` (PR #186) · **Commits made:** the merge of `origin/main`
 
+### What changed
+- `docs/ai-usage-log.md`: the only conflict; both sides' rows kept.
 
+### Things the next agent should be careful about
+- `docs/complexity.md` is a snapshot at `0e53f9d` (581 functions, 25 above 10). On the merged tree it is 609 and 26, and V6's `formatLogLine` (15) is now #2 without components. The overall top five are unchanged. Refresh the doc before quoting it in the report.
+- The push clears Jack's approval; #186 needs a fresh one.
+
+## 2026-11-30 · S11 US-13 + BUG-24/25/26
+
+**Branch:** `s11-us-13-remove-attendee` · **Commits made:** pending push
+
+### What changed
+- `supabase/migrations/20261130202920_s11_us_13_remove_attendee.sql` — `session_removals` + host-only `remove_attendee`; `join_session` refuses removed students with `cannot_join_session`
+- `removeAttendee()` action, `RemoveAttendeeButton`, host-only Remove on `SessionRoster`
+- BUG-24: compose browser URL `127.0.0.1`, server `SUPABASE_URL=host.docker.internal`, fixed cookie name `sb-study-buddy-auth-token`
+- BUG-25: compose seeds via `host.docker.internal:54322`, installs `pg`, fails loudly; seed allows that host
+- BUG-26: Dockerfile strips `*.map` from standalone before runner copy
+
+### Uncommitted at end of session
+- (none once committed) — PR should close #157
+
+### Things the next agent should be careful about
+- Docker was off here: unit/typecheck passed; `tests/db/remove-attendee.test.ts` and a full `docker compose up` smoke were **not** run locally. CI `db` / a compose try are the first real checks.
+- `database.types.ts` was hand-edited (add `session_removals` + `remove_attendee`); regenerate with `npm run db:types` once local Supabase has the migration.
+- Do not self-resolve review threads (Nate's standing instruction).
+
+## 2026-12-01 · #184 (US-18 messages): main merged in, conflicts resolved
+
+**Branch:** `s5-p5-us-18-report-message` (PR #184) · **Commits made:** the merge of `origin/main` (`2e9e3d9`)
+
+### What changed
+- `src/app/reports/actions.ts`: both `console.error` calls now use V6's `log.error` with `databaseErrorFields()`, so the 2026-11-29 entry's follow-up below is done. The insert log keeps `aboutMessage`.
+- `HANDOFF.md`, `docs/ai-usage-log.md`: both sides' entries and rows kept; #184's row now follows main's.
+
+### Things the next agent should be careful about
+- The push may have cleared approvals on #184; it needs a fresh one before merging.
+
+## 2026-11-29 · US-18 (P5, #184): review follow-ups
+
+**Branch:** `s5-p5-us-18-report-message` · **Commits made:** this PR's review fixes
+
+### What changed
+- `docs/backlog.md`: the "Not done" line now says the message half of US-18 shipped in Sprint 5.
+
+### Things the next agent should be careful about
+- `reportUser()` still logs with `console.error`, including Postgres's `error.message` on a failed insert. V6 (#183) is not on main yet; once it is, move both calls in `reportUser` (the insert and the message read) to `log.error(..., databaseErrorFields(error))`, as Jack asked on #184.
+- `reports.message_id`'s foreign key is DEFERRABLE INITIALLY DEFERRED on purpose (the migration explains); keep it.
+
+## 2026-11-29 · #177 review fixes: staging lock and secret scoping
+
+**Branch:** `s5-v3-staging-production` (PR #177) · **Commits made:** this commit
+
+### What changed
+- `.github/workflows/deploy.yml`: a workflow-level `concurrency` group replaces the `staging` job's own lock, so a second merge can no longer re-alias staging while the first commit's smoke tests run. A tag gets its own group, and a red CI run gets a unique one, so neither can replace a waiting deploy.
+- `deploy.yml`, `push-migrations.yml`: `VERCEL_TOKEN`, `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_PASSWORD` are now step env on the steps that use them, never job env, so `npm ci` cannot read them. `github.ref_name` reaches the shell through `env`.
+- `src/lib/release-pipeline.test.ts`: two tests pin both rules.
+
+### Open questions for the user
+- `scripts/release-gate.mjs` wants the tag to equal `package.json` exactly, so v1.0.0 cannot be the rc1 commit. Either compare without the `-rc` suffix, or put a second version bump in the release checklist (#179). Decide before 12/6.
+
+### Things the next agent should be careful about
+- With the whole-run lock, GitHub keeps one waiting run and replaces it with any newer one. After a burst of merges, only the newest commit reaches staging and gets a "staging smoke" status. Tag a commit that has one.
+- Not done (a nit from the review): in `production`, migrations still run before `vercel build`. Reordering them is safe only if the build never reads the database.
+- Reviews of #182 to #186 were posted on 2026-11-29 (#182 has since merged). The suggested merge order is in the project thread, not in the repo.
+
+## 2026-11-27 · Jack's Sprint 5 tickets: V3, D9, V9, D10, D11 as PRs; report, notes and slides drafted
+
+**Branches:** `s5-v3-staging-production` (#177, from `main` at `0e53f9d`); stacked on it: `s5-d9-runbook` (#178), `s5-d10-readme` (#180), `s5-d11-pipeline-diagram` (#181); from `main`: `s5-v9-changelog` (#179). This entry is on `s5-docs-state-nov27` (#176). **Commits made:** those PRs. Nothing merged, no tag pushed, no issue opened.
+
+### What changed
+- #177 (V3): `vercel.json` turns off Vercel's Git deploys; `deploy.yml` deploys staging on green main (migrations, `vercel deploy`, alias to `vars.STAGING_HOST`, `smoke-tests.yml`, "staging smoke" commit status) and production on a `v*` tag (`scripts/release-gate.mjs`, then the `production` environment's approval, migrations and `--prod` in one job). Pre-release tags (`v1.0.0-rc1`) stop after the gate. `deploy-db.yml` is by-hand only. One-time setup is in `docs/deployment.md`.
+- #178 runbook, #179 CHANGELOG + `package.json` 1.0.0-rc1 + `docs/ops/release-checklist.md`, #180 README rewrite, #181 stage diagram + screenshot list.
+- Outside the repo: Google Doc `sprint5-group4` (report draft, highlighted placeholders); `/mnt/project-files/sprint5/release-notes-v1.0.0.md` and `final-group4-outline.md` (project files, not in git).
+
+### Verified versus assumed
+- **Verified:** lint (0 errors), typecheck, unit tests (1031 on #180's branch), build on #177; the gate script by hand; each PR has a failure-path test.
+- **Not verified:** no workflow has run against real Vercel or Supabase (none of the settings exist). Unchecked until the first run: `vercel alias set` on Hobby, whether `deploy --prebuilt --env APP_COMMIT_SHA` reaches functions at runtime, one approval prompt per production run. Workflows were not linted with actionlint, and the Mermaid diagram was not rendered: installing actionlint, mermaid-cli and running `go run` were refused in this environment.
+
+### Open questions for the user
+- Jack's one-time setup (`docs/deployment.md`, "One-time setup") blocks everything in Checkpoint 2. Until it is done, merging #177 means **main stops reaching production** and staging is skipped.
+- The #172 follow-up issue for Nate (BUG-24 to BUG-26) is drafted in the project thread, not opened.
+- Grader accounts for the README and release notes.
+- The board (GitHub Project) could not be updated from this session: no tool for Projects. #149, #155, #162–#164, #166, #168 should be In Progress.
+
+### Things the next agent should be careful about
+- V5 must read `APP_COMMIT_SHA` / `APP_ENVIRONMENT`, not `VERCEL_GIT_COMMIT_SHA` (unset once Git deploys are off).
+- The release gate requires the tag to equal `package.json`'s version; bump it in a PR before tagging.
+- After an Instant Rollback, Vercel stops auto-assigning the production domain; the next release needs `vercel promote` (RUNBOOK, "Roll back").
+- The smoke tests cannot be a PR-required check (they run after merge); the gate enforces them.
+- The Sprint 5 brief itself was not found in the repo or Drive; the report follows Jack's list of requirements. Check it against the brief.
+- `ci-e2e-chromium-no-apt` (remote branch) looks redundant: it has no commits that are not on main.
+
+## 2026-11-27 · Sprint 5 state check: #172 follow-ups, where Checkpoint 2 stands
+
+**Branch:** `s5-docs-state-nov27`, from `main` at `0e53f9d` · **Commits made:** this PR
+
+### What changed
+- `docs/bug_database.md`: BUG-24 to BUG-26, the compose and image defects found reviewing #172, which merged before they were fixed.
+- `CLAUDE.md`, "Current state": Sprint 5 (the release sprint) instead of "Sprint 4 is done".
+
+### Where Sprint 5 stands (main at `0e53f9d`)
+- **Merged:** #169 (ADR 0012 and `docs/deployment.md`, D8), #171 (PR template), #172 (Dockerfile, compose, CI `docker` job that pushes to GHCR on main; V1/V2, so #147 and #148 closed).
+- **Checkpoint 2 is Tue 12/1:** merge, then image pushed, staging deploy, smoke tests, all automatic and green, with `/api/health` live. Nothing for it has merged yet: V3 (#149, Jack), V4 (#150, Tapan) and V5 (#151, Moses) are all open, and there is no staging Supabase project yet.
+- **Open PRs needing a decision:** #146 (Moses: an Expo phone app in `mobile/`, +9.7k lines, open since 11/16; it asks Jack whether a mobile app belongs in this repo), #101 (SEC-15, changes requested), #145 (the security-block demo; close it once its screenshots are taken), and Dependabot #170, #173–#175 (#173–#175 are major bumps of the docker actions #172 just added), #126, #127.
+
+### Decided in conversation, not yet written down
+- Jack owns every documentation ticket (D8–D13). The Sprint 5 plan doc in Google Drive (`sprint5-plan-group4`) still shows the earlier hours split.
+
+### Open questions for the user
+- **The #172 follow-up issue was never opened.** BUG-24 to BUG-26 plus the suspected template mount (below) need one issue (owner Nate, due 12/1); "Done" is a clean clone where `docker compose up` gets as far as signing in, creating a session and sending a chat message. Until then, `docker compose up` does not meet the brief.
+- Add `docker` to the "main protection" ruleset's required checks; today a red `docker` job does not block a merge.
+- #146: does the Expo app belong in this repo, and does it count toward Sprint 5?
+
+### Things the next agent should be careful about
+- **Suspected, not verified:** `docker-compose.yml` runs `supabase start` inside a container with the repo at `/workspace`, so the CLI asks the host's Docker to bind-mount `/workspace/supabase/templates/magic_link.html`, a path that only exists in the container. Sign-in emails probably fail under compose. The usual fix is mounting the repo at the same path (`./:${PWD}`).
+- **Do not run `docker compose up` against Jack's machine casually:** it starts Supabase with the real `project_id` and default ports, the same stack as `npm run db:start`.
+- `NEXT_PUBLIC_*` is inlined into server code as well as the browser bundle at build time, so setting those variables at container runtime changes nothing.
 ## 2026-11-27 · Moses's Sprint 5 tickets: V5, V6, V7, P5 (US-18), D12, and D14's script
 
 **Branches (one PR each, all from `main` at `0e53f9d`):** `s5-v5-health-endpoint` #182 · `s5-v6-structured-logs` #183 · `s5-p5-us-18-report-message` #184 · `s5-v7-monitoring` #185 · `s5-d12-complexity` #186. This entry rides on #182.

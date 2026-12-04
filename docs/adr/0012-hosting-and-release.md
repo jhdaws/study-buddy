@@ -107,6 +107,10 @@ How it works:
 - **Deployment Protection.** Preview URLs sit behind Vercel's login by
   default. The smoke tests reach staging with Vercel's protection-bypass
   secret, kept as a GitHub Actions secret. We do not turn protection off.
+  *Changed 2026-11-30, setting up V3:* on Hobby, protection lets in only
+  the account owner, so teammates and graders could not open staging.
+  Protection is off and staging is public (SEC-18); the bypass secret is
+  optional and the smoke tests send it only when set.
 
 **What to watch**
 
@@ -120,6 +124,15 @@ How it works:
   `deploy-db.yml`'s header ("Vercel deploys the app from the same push on its
   own"), SEC-08's row in `docs/security/findings.md`, and W10 in
   `docs/tickets.md`.
+
+## Implementation note (V3, #149, 2026-11-27)
+
+Migrations moved into `deploy.yml` rather than staying in `deploy-db.yml`:
+each job that names the `production` environment waits for its own approval,
+so production's migrations and its `vercel deploy --prod` share one job, and
+the reviewer approves once. The steps are the composite action
+`.github/actions/push-migrations`. `deploy-db.yml` remains as a by-hand
+re-run from main. The decision above is unchanged.
 
 ## Revisit if
 
