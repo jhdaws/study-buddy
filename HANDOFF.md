@@ -88,6 +88,19 @@ spends its first hour rediscovering the same dead end.
 
 ---
 
+## 2026-12-04 · #186 (D12 complexity): main merged in
+
+**Branch:** `s5-d12-complexity` (PR #186) · **Commits made:** the merge of `origin/main`
+
+### What changed
+- `docs/ai-usage-log.md`: the only conflict; both sides' rows kept.
+
+### Things the next agent should be careful about
+- `docs/complexity.md` is a snapshot at `0e53f9d` (581 functions, 25 above 10). On the merged tree it is 609 and 26, and V6's `formatLogLine` (15) is now #2 without components. The overall top five are unchanged. Refresh the doc before quoting it in the report.
+- The push clears Jack's approval; #186 needs a fresh one.
+
+---
+
 ## 2026-12-04 · #185 (V7 Sentry): main merged in, conflicts resolved
 
 **Branch:** `s5-v7-monitoring` (PR #185) · **Commits made:** the merge of `origin/main`
