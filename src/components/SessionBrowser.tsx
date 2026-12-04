@@ -218,7 +218,7 @@ export default function SessionBrowser({
           className="flex gap-2"
         >
           <label htmlFor={courseBoxId} className="sr-only">
-            Filter by course
+            Find a course
           </label>
           <div className="min-w-0 flex-1">
             <CourseBox
@@ -227,7 +227,7 @@ export default function SessionBrowser({
               id={courseBoxId}
               name={COURSE_PARAM}
               defaultValue={courseFilter ? formatCourseCode(courseFilter) : ""}
-              placeholder="Filter by course, e.g. CS 3251"
+              placeholder="Find a course, e.g. CS 3251"
               onPick={(course) =>
                 showCourse({ departmentCode: course.departmentCode, number: course.number })
               }

@@ -45,7 +45,6 @@ import type { StudyRequestGroup } from "@/lib/study-requests";
 
 export type StudyRequestsProps = {
   requests: StudyRequestGroup[];
-  /** For the form's department picker, as on the create-session form. */
 };
 
 /** `CS 3251`, the way a student says it. */

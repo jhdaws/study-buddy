@@ -58,7 +58,7 @@ milestone "Sprint 4"), not in this file:
 | P3 | US-18 report a user | Jack | #132 | 🚧 users done; messages wait on chat |
 | C1 | US-05 session chat | Jack | #140 | ✅ |
 | H1 | US-03 / US-15 Home and past sessions | Jack | #141 | ✅ |
-| S9 | US-02 courses from the official catalogue | Jack | #115 | ⬜ next |
+| S9 | US-02 courses from the official catalogue | Jack | #115 | 🔄 PR open |
 | SEC-* | security findings | various | #88–#103, #129, cleanup PR | see `docs/security/findings.md` |
 
 ## Sprint 3 focus (from 2026-10-12, ends Oct 20)

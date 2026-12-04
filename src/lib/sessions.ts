@@ -11,7 +11,7 @@
 // Client code that needs these TYPES may `import type` them: type imports are
 // erased before bundling. Client code that needs the DATA gets it one of two
 // ways:
-//   - from a Server Component, as props (listSessions, listDepartments);
+//   - from a Server Component, as props (listSessions);
 //   - searchCourses only: through GET /api/courses, via
 //     fetchCourseSuggestions() in @/lib/course-search. Why a Route Handler and
 //     not a Server Function: see src/app/api/courses/route.ts.
@@ -134,14 +134,6 @@ export type SessionDetail = Omit<SessionListItem, "lat" | "lng"> & {
    * leaves the place alone, instead of asking Google again (S7 review).
    */
   locationId: string;
-};
-
-/** A department for the create-session department picker. */
-export type Department = {
-  /** Normalised code, `CS`. What the form submits as `departmentCode`. */
-  code: string;
-  /** Null for departments students added without a name (ADR 0008). */
-  name: string | null;
 };
 
 /** A typeahead suggestion for the course-number field. */
@@ -517,32 +509,6 @@ export async function getSession(id: string): Promise<SessionDetail | null> {
     placeId: data.locations.place_id,
     locationId: data.location_id,
   };
-}
-
-// ===========================================================================
-// listDepartments (S4, #21)
-//
-// A merged department is one a student added as a duplicate and an admin has
-// since pointed at the real one (ADR 0008 rule 8). It still exists, because
-// courses reference it, but offering it in the picker would let the duplicate
-// keep growing.
-// ===========================================================================
-
-/** Every department a host can pick, ordered by code. */
-export async function listDepartments(): Promise<Department[]> {
-  const supabase = await createClient();
-
-  const { data, error } = await supabase
-    .from("departments")
-    .select("code, name")
-    .is("merged_into", null)
-    .order("code", { ascending: true });
-
-  if (error) {
-    throw new Error(`Could not load the department list: ${error.message}`);
-  }
-
-  return data ?? [];
 }
 
 /**

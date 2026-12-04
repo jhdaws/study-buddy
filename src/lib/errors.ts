@@ -14,8 +14,9 @@
 //     and the CHECKs on sessions, departments and courses
 //     (*_s1_session_rules.sql, *_s2_course_normalization.sql,
 //     *_session_text_limits.sql).
-//   - SEC-03: the per-student cap on new departments and courses
-//     (*_catalogue_insert_limit.sql).
+//   - SEC-03: the per-student cap on new courses
+//     (*_catalogue_insert_limit.sql; departments are a closed list since
+//     #115, *_s9_closed_departments.sql).
 //   - S5: what join_session and leave_session raise
 //     (*_join_leave_session.sql).
 //   - S7 (US-09): what update_session and cancel_session raise

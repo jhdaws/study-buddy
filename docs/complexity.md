@@ -62,7 +62,10 @@ The same measurement over `.ts` files only, which is the logic without the marku
 - **`CourseNumberInput` (22, 79% of branches)** is the least tested of the five.
   Like `PlacesPicker`, it has no test file of its own. If one of these gets
   attention before the release, it should be this one: a test file for its
-  typeahead states.
+  typeahead states. *Update (#115): it was replaced by `CourseBox`, whose
+  states (debounce, cancel, no match, failed search, keyboard pick) are tested
+  in `CreateSessionForm.test.tsx` and `ProfileForm.test.tsx`. The numbers above
+  are from before that change.*
 - **`CreateSessionForm` and `CodeStep`** mostly score for their markup: one
   conditional per field error and per pending state.
 

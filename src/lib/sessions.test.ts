@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   COURSE_SUGGESTION_LIMIT,
   getSession,
-  listDepartments,
   listMySessions,
   listPastSessions,
   listSessionCourses,
@@ -448,36 +447,6 @@ describe("getSession", () => {
     await expect(getSession(id)).rejects.toThrow(
       "Could not load the session: permission denied for table sessions",
     );
-  });
-});
-
-describe("listDepartments", () => {
-  it("returns the rows as the picker reads them", async () => {
-    respond([
-      { code: "CS", name: "Computer Science" },
-      { code: "ECON", name: null },
-    ]);
-
-    expect(await listDepartments()).toEqual([
-      { code: "CS", name: "Computer Science" },
-      { code: "ECON", name: null },
-    ]);
-  });
-
-  it("leaves out merged departments and orders by code", async () => {
-    respond([]);
-    await listDepartments();
-
-    // A merged department still exists because courses reference it; offering
-    // it would let the duplicate keep growing (ADR 0008 rule 8).
-    expect(callTo("is")).toEqual(["merged_into", null]);
-    expect(callTo("order")).toEqual(["code", { ascending: true }]);
-  });
-
-  it("throws with the database's reason when the read fails", async () => {
-    respond(null, { message: "permission denied" });
-
-    await expect(listDepartments()).rejects.toThrow(/permission denied/);
   });
 });
 
