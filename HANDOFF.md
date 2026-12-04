@@ -90,6 +90,8 @@ spends its first hour rediscovering the same dead end.
 - e2e and db were not run here (CI runs them). The new e2e step uses `window.next.router`, an internal of Next.
 - Dev never shows this bug: dev's CSP allows `'unsafe-inline'` styles.
 
+---
+
 ## 2026-12-04 · N2 US-10 (#193): reminders moved to their own table, BUG-27
 
 **Branch:** `n2-us-10-reminders` (Tapan's, #193) · **Commits made:** `09060d7` (merge of main), `e4e5612`
