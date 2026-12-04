@@ -71,6 +71,27 @@ spends its first hour rediscovering the same dead end.
 
 ---
 
+## 2026-12-04 · UI fixes PR, first fix: map pin popups unreadable (BUG-28)
+
+**Branch:** `s5-ui-fixes` · **Commits made:** see the PR (one commit)
+
+### What changed
+- `src/components/CspNonceStyle.tsx` (new), `src/app/layout.tsx` — the `<style nonce>` carrier keeps the nonce the document was served with. Before, `router.refresh()` and revalidating Server Actions re-rendered the layout with a fresh request nonce the document's CSP does not allow; Google copied it and every Maps style was refused, so the info window drew as bare text over the map
+- `src/components/SessionMap.tsx` — popup content paints its own white background (fallback if Google's CSS is ever refused)
+- `src/lib/session-map.ts` — sessions within 25 m (`SAME_SPOT_METERS`) share a pin, anchored at the soonest one
+- BUG-28, AI log row, `security-headers.ts` comment, unit/component tests, CSP e2e journey now refreshes and checks the nonce
+
+### Decided in conversation, not yet written down
+- Jack wants ONE PR that collects several UI fixes over time (`s5-ui-fixes`). Add later UI fixes to this branch rather than opening new PRs, until Jack says otherwise.
+
+### Things the next agent should be careful about
+- Verified: unit 1150/1150, lint (0 errors), typecheck, build; a production build (`next start`, fake Supabase env) keeps the carrier's nonce equal to the document CSP after `router.refresh()`. Production today changes it (checked in the browser on /login).
+- NOT verified: the real map popup with Google's CSS, because there is no Maps key here. Check on staging or a Vercel preview after merge: sign in, open Map, tap a pin, expect Google's white card with a close button.
+- e2e and db were not run here (CI runs them). The new e2e step uses `window.next.router`, an internal of Next.
+- Dev never shows this bug: dev's CSP allows `'unsafe-inline'` styles.
+
+---
+
 ## 2026-12-04 · N2 US-10 (#193): reminders moved to their own table, BUG-27
 
 **Branch:** `n2-us-10-reminders` (Tapan's, #193) · **Commits made:** `09060d7` (merge of main), `e4e5612`

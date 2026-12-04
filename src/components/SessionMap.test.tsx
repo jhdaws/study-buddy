@@ -231,6 +231,17 @@ describe("<SessionMap>", () => {
     expect(link.className).toContain("min-h-11");
   });
 
+  it("paints the info window's content on its own white background (BUG-28)", () => {
+    // If Google's CSS is ever refused, the card is still readable rather than
+    // bare text over the street labels.
+    renderMap();
+    fireEvent.click(marker("CS 3251 at Featheringill Hall, 2 seats left"));
+
+    const info = screen.getByRole("dialog");
+    expect(within(info).getByRole("heading").parentElement?.className).toContain("bg-white");
+    expect(within(info).getByRole("list").className).toContain("bg-white");
+  });
+
   it("lists every session at a shared place, each with its own link", () => {
     renderMap([cs3251, cs4278]);
     fireEvent.click(marker("2 sessions at Featheringill Hall"));

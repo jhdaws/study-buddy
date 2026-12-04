@@ -31,7 +31,10 @@
 //   style-src    <style> and <link> elements need the nonce too. The Maps API
 //                copies it onto the <style> elements it inserts from the
 //                first style[nonce] on the page: the empty one the root
-//                layout renders for that purpose.
+//                layout renders for that purpose (<CspNonceStyle>). It must
+//                keep the DOCUMENT's nonce: RSC responses carry their own
+//                fresh one, which this policy -- fixed at document load --
+//                does not allow (BUG-28).
 //                style-src-attr 'unsafe-inline' is for style="" attributes,
 //                which a nonce cannot cover: React renders inline styles into
 //                the server HTML (AuthScene, the code boxes in SignInForm),

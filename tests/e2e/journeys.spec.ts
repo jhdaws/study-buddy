@@ -69,6 +69,21 @@ test("security headers (SEC-10): a page carries the CSP and the other headers, a
     .first()
     .evaluate((style) => (style as HTMLStyleElement).nonce);
   expect(styleNonce).toBe(nonce);
+  // BUG-28: a refresh re-renders the root layout with its own request's
+  // nonce, which this document's CSP does not allow; the carrier keeps the
+  // document's. Next's router is the same one router.refresh() uses.
+  await Promise.all([
+    page.waitForResponse((response) => response.request().headers()["rsc"] === "1"),
+    page.evaluate(() =>
+      (window as unknown as { next: { router: { refresh: () => void } } }).next.router.refresh(),
+    ),
+  ]);
+  await page.waitForLoadState("networkidle");
+  const styleNonceAfterRefresh = await page
+    .locator("style[nonce]")
+    .first()
+    .evaluate((style) => (style as HTMLStyleElement).nonce);
+  expect(styleNonceAfterRefresh).toBe(nonce);
 
   // And the scripts ran: this switch is client-side state.
   await page.getByRole("button", { name: "Get a sign-in code by email" }).click();
