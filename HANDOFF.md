@@ -71,6 +71,19 @@ spends its first hour rediscovering the same dead end.
 
 ---
 
+## 2026-12-04 · #185 (V7 Sentry): main merged in, conflicts resolved
+
+**Branch:** `s5-v7-monitoring` (PR #185) · **Commits made:** the merge of `origin/main`
+
+### What changed
+- `src/proxy.ts`: kept both sides. The proxy now sets V6's request ID and passes V7's Sentry origin to the CSP.
+- `docs/test-cases.md`, `docs/ai-usage-log.md`: both sides' entries and rows kept.
+- The Sentry scrubber (`src/lib/monitoring.ts`, the fix for the review's `sendDefaultPii` blocker) is untouched by the merge.
+
+### Things the next agent should be careful about
+- Main was merged in rather than rebased, so Moses's history is intact and no force-push was needed. The push clears Jack's approval; #185 needs a fresh one.
+- db and e2e were not run locally; CI runs them.
+
 ## 2026-11-30 · S11 US-13 + BUG-24/25/26
 
 **Branch:** `s11-us-13-remove-attendee` · **Commits made:** pending push

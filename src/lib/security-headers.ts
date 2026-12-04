@@ -67,6 +67,13 @@ export type ContentSecurityPolicyOptions = {
   googleMaps: boolean;
   /** `next dev`: React and Next's dev tooling need eval and un-nonced styles. */
   dev: boolean;
+  /**
+   * V7: Sentry's ingest origin (sentryOrigin() in src/lib/monitoring.ts),
+   * where the browser sends errors, when this build has browser monitoring
+   * (NEXT_PUBLIC_SENTRY_DSN). Only connect-src gets it: the SDK is our own
+   * bundled script, served from 'self', never Sentry's CDN.
+   */
+  sentryOrigin?: string | null;
 };
 
 /** A fresh, unguessable nonce: 128 random bits, base64. One per request. */
@@ -117,6 +124,7 @@ export function contentSecurityPolicy({
   supabaseUrl,
   googleMaps,
   dev,
+  sentryOrigin = null,
 }: ContentSecurityPolicyOptions): string {
   const supabase = new URL(supabaseUrl);
   const supabaseSocket = `${supabase.protocol === "https:" ? "wss:" : "ws:"}//${supabase.host}`;
@@ -137,7 +145,13 @@ export function contentSecurityPolicy({
     "style-src-attr": ["'unsafe-inline'"],
     "img-src": ["'self'", "data:", "blob:", ...google("img-src")],
     "font-src": ["'self'", ...google("font-src")],
-    "connect-src": ["'self'", supabase.origin, supabaseSocket, ...google("connect-src")],
+    "connect-src": [
+      "'self'",
+      supabase.origin,
+      supabaseSocket,
+      ...google("connect-src"),
+      ...(sentryOrigin ? [sentryOrigin] : []),
+    ],
     "worker-src": google("worker-src"),
     "frame-src": google("frame-src"),
     "object-src": ["'none'"],
