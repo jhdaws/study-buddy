@@ -2,33 +2,28 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { requestSession, withdrawRequest } from "@/app/sessions/actions";
-import type { Department } from "@/lib/sessions";
 import type { StudyRequestGroup } from "@/lib/study-requests";
 
 import StudyRequests from "./StudyRequests";
 
 // The real actions are a "use server" module importing server-only code; what
 // they do to the database is tested in tests/db/study-requests.test.ts and
-// src/app/sessions/actions.test.ts. The typeahead would fetch, so it is
-// replaced by a plain input with the same name -- the schema key is the
-// contract between the two (src/lib/validation.ts).
+// src/app/sessions/actions.test.ts. The course box would fetch, so it is
+// replaced by a plain input with the same name -- the `course` key is the
+// contract between the two (withCourseText in src/lib/validation.ts). The box
+// itself is tested in CreateSessionForm.test.tsx.
 vi.mock("@/app/sessions/actions", () => ({
   requestSession: vi.fn(),
   withdrawRequest: vi.fn(),
 }));
-vi.mock("@/components/CourseNumberInput", () => ({
+vi.mock("@/components/CourseBox", () => ({
   default: ({ id, defaultValue }: { id: string; defaultValue?: string }) => (
-    <input id={id} name="courseNumber" defaultValue={defaultValue} />
+    <input id={id} name="course" defaultValue={defaultValue} />
   ),
 }));
 
 const requestMock = vi.mocked(requestSession);
 const withdrawMock = vi.mocked(withdrawRequest);
-
-const departments: Department[] = [
-  { code: "CS", name: "Computer Science" },
-  { code: "MATH", name: "Mathematics" },
-];
 
 const group = (overrides: Partial<StudyRequestGroup> = {}): StudyRequestGroup => ({
   courseId: "course-cs-3251",
@@ -41,7 +36,7 @@ const group = (overrides: Partial<StudyRequestGroup> = {}): StudyRequestGroup =>
 });
 
 function renderRequests(requests: StudyRequestGroup[] = [group()]) {
-  render(<StudyRequests requests={requests} departments={departments} />);
+  render(<StudyRequests requests={requests} />);
 }
 
 async function click(name: string | RegExp) {
@@ -155,7 +150,7 @@ describe("StudyRequests: asking", () => {
   it("keeps the form out of the way until it is wanted", () => {
     renderRequests();
 
-    expect(screen.queryByLabelText("Department")).toBeNull();
+    expect(screen.queryByLabelText("Course")).toBeNull();
   });
 
   it("opens the form on request", async () => {
@@ -163,17 +158,17 @@ describe("StudyRequests: asking", () => {
 
     await click("Request a session");
 
-    expect(screen.getByLabelText("Department")).toBeTruthy();
+    expect(screen.getByLabelText("Course")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Post request" })).toBeTruthy();
   });
 
-  it("offers every department", async () => {
+  it("asks for the course in one box, with no department list or way to add one (#115)", async () => {
     renderRequests();
     await click("Request a session");
 
-    const select = screen.getByLabelText("Department");
-    const options = within(select).getAllByRole("option");
-    expect(options.map((option) => option.getAttribute("value"))).toEqual(["", "CS", "MATH"]);
+    expect(screen.getByLabelText("Course").getAttribute("name")).toBe("course");
+    expect(screen.queryByLabelText("Department")).toBeNull();
+    expect(screen.queryByText(/add a department/i)).toBeNull();
   });
 
   it("caps the note in the browser as well as the schema", async () => {
@@ -191,13 +186,13 @@ describe("StudyRequests: asking", () => {
 
     await click("Cancel");
 
-    expect(screen.queryByLabelText("Department")).toBeNull();
+    expect(screen.queryByLabelText("Course")).toBeNull();
   });
 
   it("shows a field error against the field", async () => {
     requestMock.mockResolvedValue({
       fieldErrors: { courseNumber: ["Enter a 4-digit course number, like 3251 or 2100W."] },
-      values: { departmentCode: "CS" },
+      values: { course: "CS 32" },
     });
     renderRequests();
     await click("Request a session");
@@ -207,6 +202,9 @@ describe("StudyRequests: asking", () => {
     });
 
     expect(screen.getByRole("alert").textContent).toContain("Enter a 4-digit course number");
+    // What the student typed survives, and the box says it is wrong.
+    const course = screen.getByLabelText("Course") as HTMLInputElement;
+    expect(course.value).toBe("CS 32");
   });
 
   it("shows a form-level error", async () => {
@@ -234,7 +232,7 @@ describe("StudyRequests: asking", () => {
       fireEvent.click(screen.getByRole("button", { name: "Post request" }));
     });
 
-    expect(screen.queryByLabelText("Department")).toBeNull();
+    expect(screen.queryByLabelText("Course")).toBeNull();
     expect(screen.getByRole("button", { name: "Request a session" })).toBeTruthy();
   });
 
@@ -249,6 +247,6 @@ describe("StudyRequests: asking", () => {
       fireEvent.click(screen.getByRole("button", { name: "Post request" }));
     });
 
-    expect(screen.getByLabelText("Department")).toBeTruthy();
+    expect(screen.getByLabelText("Course")).toBeTruthy();
   });
 });

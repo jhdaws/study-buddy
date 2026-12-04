@@ -108,7 +108,7 @@ export function parseCourseText(
 ): CourseFilter | null {
   if (raw == null) return null;
   const head = raw.split("·")[0];
-  const match = /^(.*?)[\s\-]*([0-9]{4}[a-zA-Z]?)\s*$/.exec(head);
+  const match = /^([^0-9]*?)[\s\-]*([0-9]{4}[a-zA-Z]?)\s*$/.exec(head);
   if (!match) return null;
   const departmentCode = normalizeDepartmentCode(match[1]);
   const number = normalizeCourseNumber(match[2]);

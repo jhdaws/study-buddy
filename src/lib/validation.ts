@@ -365,17 +365,24 @@ const courseNumberField = z
  * `Object.fromEntries(formData)` before `safeParse`.
  *
  * Text with no course number in it becomes a blank department, so the
- * schema reports CHOOSE_COURSE_MESSAGE. Input without a `course` key is
+ * schema reports CHOOSE_COURSE_MESSAGE; text with a malformed number
+ * (`CS 32`) keeps both halves, so the schema reports the number. Input without a `course` key is
  * returned as is (tests and callers that pass the two fields directly).
  */
 export function withCourseText(input: Record<string, unknown>): Record<string, unknown> {
   if (typeof input.course !== "string") return input;
   const { course: text, ...rest } = input;
   const course = parseCourseText(text as string);
+  if (course) {
+    return { ...rest, departmentCode: course.departmentCode, courseNumber: course.number };
+  }
+  // Not a course, but shaped like one with a bad number (`CS 32`): pass both
+  // halves on, so the student hears about the number, not "choose a course".
+  const near = /^([^0-9·]*?)[\s\-]*([0-9][0-9A-Za-z]*)\s*(?:·.*)?$/.exec(text as string);
   return {
     ...rest,
-    departmentCode: course?.departmentCode ?? "",
-    courseNumber: course?.number ?? "",
+    departmentCode: near?.[1].trim() ?? "",
+    courseNumber: near?.[2] ?? "",
   };
 }
 
@@ -596,7 +603,11 @@ const profileCourseSchema = z
     if (!course || course.departmentCode.length > DEPARTMENT_CODE_MAX_LENGTH) {
       ctx.addIssue({
         code: "custom",
-        message: `“${raw}” isn't a course. Choose one from the list, or type one like CS 3251.`,
+        message: !raw
+          ? "Type each course like CS 3251, or leave the row out."
+          : /^[0-9]/.test(raw)
+            ? `Add the department to ${raw}, like CS ${raw}.`
+            : `“${raw}” isn't a course. Choose one from the list, or type one like CS 3251.`,
       });
       return z.NEVER;
     }

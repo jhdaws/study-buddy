@@ -609,7 +609,7 @@ export async function searchCourses(query: string): Promise<CourseSuggestion[]> 
 
   // `CS 3251`, `cs32`, `3251`, `BSCI`: letters, then digits and an optional
   // trailing letter. Anything else (`software design`) is a title search only.
-  const code = /^([\p{L} ]*?)\s*([0-9]{1,4}[A-Za-z]?)?$/u.exec(needle);
+  const code = /^(\p{L}*)\s*([0-9]{1,4}[A-Za-z]?)?$/u.exec(needle);
   const department = code ? normalizeDepartmentCode(code[1] ?? "") : "";
   const number = code ? normalizeCourseNumber(code[2] ?? "") : "";
 
@@ -647,6 +647,7 @@ export async function searchCourses(query: string): Promise<CourseSuggestion[]> 
     .sort(
       (a, b) =>
         Number(b.departmentCode === department) - Number(a.departmentCode === department) ||
+        Number(b.number === number) - Number(a.number === number) ||
         b.sessionCount - a.sessionCount ||
         a.departmentCode.localeCompare(b.departmentCode) ||
         a.number.localeCompare(b.number),
