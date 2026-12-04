@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import HomeSignedIn from "./HomeSignedIn";
+import type { DueSessionReminder } from "@/lib/session-reminders";
 import type { MySession, PastSession, SessionListItem } from "@/lib/sessions";
 import type { StudyRequestGroup } from "@/lib/study-requests";
 
@@ -35,6 +36,16 @@ const past = (s: SessionListItem, cancelled: boolean): PastSession => ({
   cancelled,
 });
 
+function reminder(sessionId: string, topic: string): DueSessionReminder {
+  return {
+    sessionId,
+    topic,
+    startsAt: "2026-11-11T20:00:00Z",
+    endsAt: "2026-11-11T22:00:00Z",
+    locationLabel: "Central Library",
+  };
+}
+
 function request(dept: string, number: string, count: number, viewerAsked = false): StudyRequestGroup {
   return {
     courseId: `${dept}-${number}`,
@@ -52,6 +63,7 @@ function renderHome(props: Partial<Parameters<typeof HomeSignedIn>[0]> = {}) {
       displayName="Alex"
       sessions={[]}
       newSessions={[]}
+      dueReminders={[]}
       mine={[]}
       past={[]}
       courses={[]}
@@ -77,6 +89,16 @@ describe("<HomeSignedIn>", () => {
     expect(upcoming.textContent).toContain("Hosting this one");
     expect(upcoming.textContent).toContain("Going to this one");
     expect(within(upcoming).getAllByText("You're hosting")).toHaveLength(1);
+  });
+
+  it("shows a due reminder under 'Starting soon'", () => {
+    renderHome({ dueReminders: [reminder("a", "Midterm review")] });
+    expect(region("Starting soon").textContent).toContain("Midterm review");
+  });
+
+  it("leaves out 'Starting soon' with no due reminder", () => {
+    renderHome({ dueReminders: [] });
+    expect(screen.queryByRole("region", { name: "Starting soon" })).toBeNull();
   });
 
   it("says what goes there when the student is on no roster", () => {

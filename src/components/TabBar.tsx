@@ -23,7 +23,13 @@ const TABS: { href: string; label: string; icon: IconName }[] = [
 /** The most a tab's badge spells out; past it, "9+" rather than crowding the icon. */
 const BADGE_MAX = 9;
 
-export default function TabBar({ newSessionsCount = 0 }: { newSessionsCount?: number }) {
+export default function TabBar({
+  newSessionsCount = 0,
+  dueRemindersCount = 0,
+}: {
+  newSessionsCount?: number;
+  dueRemindersCount?: number;
+}) {
   const pathname = usePathname();
 
   return (
@@ -37,7 +43,19 @@ export default function TabBar({ newSessionsCount = 0 }: { newSessionsCount?: nu
           // N1/US-17: new sessions in the student's own courses since they
           // last opened Home or Sessions -- whichever tab they land on next
           // clears it, so it is shown here and not duplicated on Home.
-          const badge = href === "/sessions" && newSessionsCount > 0 ? newSessionsCount : 0;
+          // N2/US-10: a session starting within 30 minutes that has not
+          // been shown yet -- Home is where "Starting soon" lives, so that
+          // is where its badge goes instead.
+          const badge =
+            href === "/sessions" && newSessionsCount > 0
+              ? newSessionsCount
+              : href === "/" && dueRemindersCount > 0
+                ? dueRemindersCount
+                : 0;
+          const badgeLabel =
+            href === "/sessions"
+              ? `, ${badge} new ${badge === 1 ? "session" : "sessions"} in your courses`
+              : `, ${badge} session${badge === 1 ? "" : "s"} starting soon`;
           return (
             <li key={href} className="flex-1">
               <Link
@@ -68,11 +86,7 @@ export default function TabBar({ newSessionsCount = 0 }: { newSessionsCount?: nu
                   </span>
                 )}
                 {label}
-                {badge > 0 && (
-                  <span className="sr-only">
-                    , {badge} new {badge === 1 ? "session" : "sessions"} in your courses
-                  </span>
-                )}
+                {badge > 0 && <span className="sr-only">{badgeLabel}</span>}
               </Link>
             </li>
           );

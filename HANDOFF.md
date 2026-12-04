@@ -71,6 +71,23 @@ spends its first hour rediscovering the same dead end.
 
 ---
 
+## 2026-12-04 · N2 US-10 (#193): reminders moved to their own table, BUG-27
+
+**Branch:** `n2-us-10-reminders` (Tapan's, #193) · **Commits made:** `09060d7` (merge of main), `e4e5612`
+
+### What changed
+- `supabase/migrations/20261201005950_n2_us_10_session_reminders.sql` — edited in place (never applied anywhere: not merged, so not on staging). The reminder is now a row in `session_reminders` (RLS on, no policy, no client grant, FK to the roster row with cascade) instead of `session_attendees.reminder_shown_at`
+- `tests/db/session-reminders.test.ts` — lockdown of the new table; `select *` and a whole-row read of `session_attendees` still work; rejoin reminds again; soonest first; owner email randomised so the file can be re-run
+- `src/lib/database.types.ts` regenerated (CLI 2.120.0); comments in `session-reminders.ts`, `docs/test-cases.md`; BUG-27 in `docs/bug_database.md`; AI log row
+
+### Things the next agent should be careful about
+- **Never hide a column with a column-level SELECT grant on a table that PostgREST embeds or Realtime streams.** Whole-row references (`session_attendees (count)`, `select *`) need every column readable, so the session list and Home failed (BUG-27). Use a separate table. N1 got away with it on `profiles` only because nothing embeds the whole profile row.
+- Merged main into Tapan's branch rather than rebasing, so no force-push on a teammate's branch.
+- Verified on an isolated stack (`project_id` changed, ports 553xx, in `/tmp`): db 345/345, unit 1114/1114, e2e 23/23, lint (0 errors), typecheck, build. The local Playwright pin needs `executablePath: /opt/pw-browsers/chromium` in a scratch config in cloud containers.
+- No e2e journey waits for an actual reminder; `docs/test-cases.md` says so.
+
+---
+
 ## 2026-12-04 · #186 (D12 complexity): main merged in
 
 **Branch:** `s5-d12-complexity` (PR #186) · **Commits made:** the merge of `origin/main`
@@ -81,6 +98,9 @@ spends its first hour rediscovering the same dead end.
 ### Things the next agent should be careful about
 - `docs/complexity.md` is a snapshot at `0e53f9d` (581 functions, 25 above 10). On the merged tree it is 609 and 26, and V6's `formatLogLine` (15) is now #2 without components. The overall top five are unchanged. Refresh the doc before quoting it in the report.
 - The push clears Jack's approval; #186 needs a fresh one.
+
+---
+
 ## 2026-12-04 · #185 (V7 Sentry): main merged in, conflicts resolved
 
 **Branch:** `s5-v7-monitoring` (PR #185) · **Commits made:** the merge of `origin/main`
@@ -93,6 +113,8 @@ spends its first hour rediscovering the same dead end.
 ### Things the next agent should be careful about
 - Main was merged in rather than rebased, so Moses's history is intact and no force-push was needed. The push clears Jack's approval; #185 needs a fresh one.
 - db and e2e were not run locally; CI runs them.
+
+---
 
 ## 2026-11-30 · S11 US-13 + BUG-24/25/26
 
