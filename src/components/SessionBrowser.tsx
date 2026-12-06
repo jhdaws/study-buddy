@@ -39,6 +39,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useMemo, useState } from "react";
 
+import CourseBox from "@/components/CourseBox";
 import MapUnavailable from "@/components/MapUnavailable";
 import SessionCard from "@/components/SessionCard";
 import Icon from "@/components/ui/Icon";
@@ -48,6 +49,7 @@ import { formatCourseCode } from "@/lib/format";
 import {
   COURSE_PARAM,
   formatCourseParam,
+  parseCourseText,
   type CourseFilter,
 } from "@/lib/session-course";
 import { sessionView, VIEW_PARAM, type SessionView } from "@/lib/session-map";
@@ -83,12 +85,12 @@ export type SessionBrowserProps = {
 
 const CHIP =
   "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border px-3.5 text-sm font-semibold whitespace-nowrap transition-colors";
-const CHIP_ON = `${CHIP} border-brand bg-brand text-white`;
-const CHIP_OFF = `${CHIP} border-line bg-white text-ink hover:border-field`;
+const CHIP_ON = `${CHIP} border-brand bg-brand text-on-brand`;
+const CHIP_OFF = `${CHIP} border-line bg-surface text-ink hover:border-field`;
 
 const VIEW_BUTTON =
   "inline-flex min-h-11 items-center gap-1.5 rounded-[10px] px-3.5 text-sm font-semibold whitespace-nowrap transition-colors";
-const VIEW_ON = `${VIEW_BUTTON} bg-brand text-white`;
+const VIEW_ON = `${VIEW_BUTTON} bg-brand text-on-brand`;
 const VIEW_OFF = `${VIEW_BUTTON} text-ink hover:bg-paper`;
 
 /**
@@ -120,6 +122,7 @@ export default function SessionBrowser({
 }: SessionBrowserProps) {
   const [filters, setFilters] = useState<SessionFilters>(NO_FILTERS);
   const searchId = useId();
+  const courseBoxId = useId();
   const searchParams = useSearchParams();
   const router = useRouter();
   const view = sessionView(searchParams.get(VIEW_PARAM));
@@ -197,9 +200,44 @@ export default function SessionBrowser({
             placeholder="Search courses, topics or places"
             autoComplete="off"
             spellCheck={false}
-            className="block h-12 min-h-11 w-full rounded-xl border border-field bg-white pr-4 pl-11 text-base text-ink placeholder:text-ink-2/80 focus:border-signal focus:ring-4 focus:ring-signal/15 focus:outline-none"
+            className="block h-12 min-h-11 w-full rounded-xl border border-field bg-surface pr-4 pl-11 text-base text-ink placeholder:text-ink-2/80 focus:border-signal focus:ring-4 focus:ring-signal/15 focus:outline-none"
           />
         </div>
+        {/* The course box (#115): any course in the catalogue, not only the
+            ones with a chip. A plain GET form underneath, so it filters
+            without JavaScript too -- parseCourseParam() reads the box's
+            text. With JavaScript, a pick filters straight away. */}
+        <form
+          action="/sessions"
+          method="get"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const text = new FormData(event.currentTarget).get(COURSE_PARAM);
+            showCourse(parseCourseText(typeof text === "string" ? text : ""));
+          }}
+          className="flex gap-2"
+        >
+          <label htmlFor={courseBoxId} className="sr-only">
+            Find a course
+          </label>
+          <div className="min-w-0 flex-1">
+            <CourseBox
+              // Remount when the filter changes, so the box shows it.
+              key={activeCourseKey ?? "all"}
+              id={courseBoxId}
+              name={COURSE_PARAM}
+              defaultValue={courseFilter ? formatCourseCode(courseFilter) : ""}
+              placeholder="Find a course, e.g. CS 3251"
+              onPick={(course) =>
+                showCourse({ departmentCode: course.departmentCode, number: course.number })
+              }
+              className="block h-12 min-h-11 w-full rounded-xl border border-field bg-surface px-4 text-base text-ink placeholder:text-ink-2/80 focus:border-signal focus:ring-4 focus:ring-signal/15 focus:outline-none"
+            />
+          </div>
+          <button type="submit" className={`${BUTTON_SECONDARY} shrink-0`}>
+            Filter
+          </button>
+        </form>
         {courseChips.length > 0 && (
           <div
             role="group"
@@ -327,7 +365,7 @@ function ViewToggle({
     <div
       role="group"
       aria-label="Show sessions as"
-      className="inline-flex shrink-0 rounded-xl border border-line bg-white p-0.5"
+      className="inline-flex shrink-0 rounded-xl border border-line bg-surface p-0.5"
     >
       <button
         type="button"

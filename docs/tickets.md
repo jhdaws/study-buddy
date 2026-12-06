@@ -20,7 +20,7 @@ documentation ticket (D8 to D13). The Must-have (P0) story issues carry the
 | V1 | Multi-stage Dockerfile; image built on PRs, pushed to GHCR on merge | Nate | #147 | 11/20 |
 | V2 | `docker-compose.yml`: one command runs the whole system | Nate | #148 | 11/20 |
 | V3 | Staging and production on Vercel via Actions, approval gate (closes W10, #54) — merged (#177); staging live since 2026-11-30, production path not yet run | Jack | #149 | 12/1 |
-| V4 | Three smoke tests against staging that block promotion — Playwright in `tests/smoke/`, wired in `smoke-tests.yml` | Nate (ops) / Tapan | #150 | 12/1 |
+| V4 | Three smoke tests against staging that block promotion — Playwright in `tests/smoke/`, wired in `smoke-tests.yml` — merged (#191, Nate) | Nate | #150 | 12/1 |
 | V5 | `/api/health`: version, commit SHA, database reachable | Moses | #151 | 12/1 |
 | V6 | Structured logs with request ID and level | Moses | #152 | 12/1 |
 | V7 | Sentry and an uptime alert on production | Moses | #153 | 12/6 |
@@ -28,7 +28,8 @@ documentation ticket (D8 to D13). The Must-have (P0) story issues carry the
 | V9 | CHANGELOG, v1.0.0-rc1, v1.0.0 GitHub Release — part 1 (CHANGELOG, version `1.0.0-rc1`, `docs/ops/release-checklist.md`) PR open, `s5-v9-changelog` | Jack | #155 | 12/6, 12/8 |
 | P5 | US-18 report a chat message | Moses | #156 | 12/6 |
 | S11 | US-13 remove an attendee — PR open, `s11-us-13-remove-attendee` (also BUG-24/25/26) | Nate | #157 | 12/6 |
-| N2 | US-10 reminders | Tapan | #158 | 12/6 |
+| S11b | US-13 follow-up: a host can allow a removed student back — PR open, `s11-undo-remove-attendee` (post-freeze; the team decides whether it ships before or after v1.0.0) | Nate | #157 | 12/6 |
+| N2 | US-10 reminders — PR open, `n2-us-10-reminders` | Tapan | #158 | 12/6 |
 | S12 | US-14 ratings (stretch) | Tapan | #159 | 12/6 |
 | S13 | US-12 sessions near me (stretch) | Nate | #160 | 12/6 |
 | D8 | Hosting ADR and deployment diagram | Jack | #161 | 11/20 |
@@ -58,7 +59,7 @@ milestone "Sprint 4"), not in this file:
 | P3 | US-18 report a user | Jack | #132 | 🚧 users done; messages wait on chat |
 | C1 | US-05 session chat | Jack | #140 | ✅ |
 | H1 | US-03 / US-15 Home and past sessions | Jack | #141 | ✅ |
-| S9 | US-02 courses from the official catalogue | Jack | #115 | ⬜ next |
+| S9 | US-02 courses from the official catalogue | Jack | #115 | 🔄 PR open |
 | SEC-* | security findings | various | #88–#103, #129, cleanup PR | see `docs/security/findings.md` |
 
 ## Sprint 3 focus (from 2026-10-12, ends Oct 20)

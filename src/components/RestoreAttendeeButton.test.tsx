@@ -30,15 +30,15 @@ describe("RestoreAttendeeButton", () => {
     restoreMock.mockResolvedValue({});
     render(<RestoreAttendeeButton sessionId={SESSION} userId={SAM} displayName="Sam" />);
 
-    expect(screen.getByRole("button", { name: "Restore Sam" })).toBeTruthy();
-    await click("Restore Sam");
+    expect(screen.getByRole("button", { name: "Allow Sam back" })).toBeTruthy();
+    await click("Allow Sam back");
 
     expect(restoreMock).toHaveBeenCalledWith(SESSION, SAM, {}, expect.any(FormData));
   });
 
   it("names a profile with no name yet generically", () => {
     render(<RestoreAttendeeButton sessionId={SESSION} userId={SAM} displayName={null} />);
-    expect(screen.getByRole("button", { name: "Restore this student" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Allow this student back" })).toBeTruthy();
   });
 
   it("shows the database's refusal and refreshes the stale roster", async () => {
@@ -47,7 +47,7 @@ describe("RestoreAttendeeButton", () => {
     });
     render(<RestoreAttendeeButton sessionId={SESSION} userId={SAM} displayName="Sam" />);
 
-    await click("Restore Sam");
+    await click("Allow Sam back");
 
     expect((await screen.findByRole("alert")).textContent).toBe(
       "That student isn't on the removed list for this session.",

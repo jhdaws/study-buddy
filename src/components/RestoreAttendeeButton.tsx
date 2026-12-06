@@ -1,8 +1,9 @@
 "use client";
 
 /**
- * One removed student's Restore button (US-13 follow-up), shown only to the
- * host. Posts to restoreAttendee() (src/app/sessions/actions.ts) with
+ * One removed student's "Allow back" button (US-13 follow-up), shown only to
+ * the host. It does not put the student back on the roster: it lets them join
+ * again. Posts to restoreAttendee() (src/app/sessions/actions.ts) with
  * `useActionState`, matching <RemoveAttendeeButton>.
  */
 
@@ -46,10 +47,10 @@ export default function RestoreAttendeeButton({
         <button
           type="submit"
           disabled={pending}
-          aria-label={`Restore ${name}`}
+          aria-label={`Allow ${name} back`}
           className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-2 text-sm font-semibold text-ink-2 hover:bg-paper hover:text-ink disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {pending ? "Restoring…" : "Restore"}
+          {pending ? "Allowing back…" : "Allow back"}
         </button>
       </form>
       {state.error && (

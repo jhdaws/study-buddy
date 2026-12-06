@@ -52,7 +52,7 @@ export default function RemoveAttendeeButton({
           type="submit"
           disabled={pending}
           aria-label={`Remove ${name}`}
-          className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-2 text-sm font-semibold text-ink-2 hover:bg-paper hover:text-danger-on-light disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-2 text-sm font-semibold text-ink-2 hover:bg-paper hover:text-danger-text disabled:cursor-not-allowed disabled:opacity-60"
         >
           {pending ? "Removing…" : "Remove"}
         </button>

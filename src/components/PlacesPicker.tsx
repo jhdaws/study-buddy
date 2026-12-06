@@ -22,7 +22,7 @@
  * MIN_QUERY_LENGTH characters, SEARCH_DEBOUNCE_MS of quiet first. Each
  * keystroke cancels the previous search, waiting or on the wire, so a slow
  * answer for "fe" never overwrites the one for "feath". As in
- * CourseNumberInput, searches start from event handlers, not an effect.
+ * CourseBox, searches start from event handlers, not an effect.
  *
  * BUG-15 does not apply here, but for a different reason than the selects:
  * this is a text input, and React's onChange on a text input already fires
@@ -32,7 +32,7 @@
  * types in later fields, and checks the pick stays.
  *
  * Accessibility: the WAI-ARIA combobox pattern with a listbox popup, as in
- * CourseNumberInput -- focus stays in the input, arrows and Enter pick, a
+ * CourseBox -- focus stays in the input, arrows and Enter pick, a
  * tap picks, Escape closes, and a polite live region reads the count. The
  * clear button and every option are at least 44px (ADR 0004).
  *
@@ -263,7 +263,7 @@ export default function PlacesPicker({
             aria-hidden
             className={
               "pointer-events-none absolute top-1/2 left-3 grid size-7 -translate-y-1/2 place-items-center rounded-full " +
-              (selected ? "bg-brand text-white" : "text-ink-2")
+              (selected ? "bg-brand text-on-brand" : "text-ink-2")
             }
           >
             <Icon name={selected ? "pin" : "search"} className="size-[18px]" />
@@ -301,10 +301,10 @@ export default function PlacesPicker({
             }}
             onKeyDown={onKeyDown}
             className={
-              "block h-12 min-h-11 w-full rounded-xl border bg-white pr-12 pl-12 text-base text-ink " +
+              "block h-12 min-h-11 w-full rounded-xl border bg-surface pr-12 pl-12 text-base text-ink " +
               "placeholder:text-ink-2/80 transition-colors focus:border-signal focus:ring-4 " +
               "focus:ring-signal/15 focus:outline-none disabled:cursor-not-allowed disabled:bg-paper " +
-              "aria-[invalid=true]:border-danger-on-light aria-[invalid=true]:ring-danger-on-light/15 " +
+              "aria-[invalid=true]:border-danger-text aria-[invalid=true]:ring-danger-on-light/15 " +
               (selected ? "border-brand font-semibold" : "border-field")
             }
           />
@@ -325,7 +325,7 @@ export default function PlacesPicker({
           // Keep focus in the input when the popup is pressed, so a tap on an
           // option registers as a click before blur closes the list.
           onMouseDown={(event) => event.preventDefault()}
-          className="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-xl border border-line bg-white text-ink shadow-lg"
+          className="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-xl border border-line bg-surface text-ink shadow-lg"
         >
           <ul id={listId} role="listbox" aria-label="Suggestions near campus" className="max-h-72 overflow-auto p-1">
             {suggestions.map((suggestion, index) => (

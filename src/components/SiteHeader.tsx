@@ -26,7 +26,7 @@ import { createClient, fetchDisplayName } from "@/lib/supabase/server";
 
 export default function SiteHeader() {
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-white lg:hidden">
+    <header className="sticky top-0 z-30 border-b border-line bg-surface lg:hidden">
       <div className="mx-auto flex h-14 w-full max-w-3xl items-center justify-between gap-3 px-4">
         <Link href="/" className="inline-flex min-h-11 items-center rounded-full">
           <Logo />

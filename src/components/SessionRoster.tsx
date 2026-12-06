@@ -180,7 +180,7 @@ export default function SessionRoster({
                     onClick={() =>
                       setReporting(reporting === attendee.userId ? null : attendee.userId)
                     }
-                    className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-2 text-sm font-semibold text-ink-2 hover:bg-paper hover:text-danger-on-light"
+                    className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-2 text-sm font-semibold text-ink-2 hover:bg-paper hover:text-danger-text"
                   >
                     Report
                   </button>
@@ -255,6 +255,9 @@ export default function SessionRoster({
       {action === "hosting" && removedAttendees.length > 0 && (
         <div className="mt-5 border-t border-line pt-4">
           <h3 className="text-sm font-semibold text-ink-2">Removed</h3>
+          <p className="mt-1 text-sm text-ink-2">
+            Allowing someone back lets them join again. It doesn&apos;t add them to the roster.
+          </p>
           <ul className="mt-2 divide-y divide-line">
             {removedAttendees.map((removed) => (
               <li key={removed.userId} className="flex min-h-12 items-center gap-3 py-2">

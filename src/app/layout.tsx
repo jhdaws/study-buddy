@@ -6,6 +6,7 @@ import "./globals.css";
 import { Suspense } from "react";
 
 import AppShell from "@/components/AppShell";
+import CspNonceStyle from "@/components/CspNonceStyle";
 import SiteHeader from "@/components/SiteHeader";
 import SiteSidebar from "@/components/SiteSidebar";
 import TabBar from "@/components/TabBar";
@@ -29,7 +30,7 @@ export const viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#0a1a36",
+  themeColor: "#050e20",
 };
 
 // Typed explicitly rather than with Next's generated `LayoutProps<"/">`, so
@@ -45,7 +46,10 @@ export const viewport = {
 // the first `style[nonce]` on the page onto the <style> elements it inserts;
 // Next stamps the nonce on its scripts and stylesheet links but renders no
 // <style>, so without this the CSP refuses Google's styles and the map
-// controls and markers render unstyled.
+// controls and markers render unstyled. <CspNonceStyle> keeps the nonce the
+// document was served with: every router.refresh() or revalidating Server
+// Action re-renders this layout with a new request's nonce, which the
+// document's policy does not allow (BUG-28).
 export default async function RootLayout({
   children,
 }: {
@@ -54,7 +58,7 @@ export default async function RootLayout({
   const nonce = (await headers()).get(NONCE_HEADER) ?? undefined;
   return (
     <html lang="en" className="h-full antialiased">
-      <head>{nonce && <style nonce={nonce} />}</head>
+      <head>{nonce && <CspNonceStyle nonce={nonce} />}</head>
       <body className="min-h-full bg-paper">
         <AppShell
           header={<SiteHeader />}

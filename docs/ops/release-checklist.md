@@ -2,7 +2,9 @@
 
 The two Sprint 5 releases (V9, #155), step by step. How the pipeline works is
 in [`RUNBOOK.md`](./RUNBOOK.md); this is only the order of things.
-`package.json` already says `1.0.0-rc1`.
+`package.json` said `1.0.0-rc1` up to the freeze commit (`c14625d`), and
+`1.0.0` from the version-bump pull request on (2026-12-06), when Jack moved
+production up from Tue 12/8 to the day of the freeze.
 
 ## v1.0.0-rc1: feature freeze, Sun 12/6
 

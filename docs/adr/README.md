@@ -13,11 +13,12 @@ was rejected and why.
 | [0005](./0005-ci-in-sprint-one.md) | Accepted | CI from Sprint 1, and a corrected risk register |
 | [0006](./0006-course-model.md) | Accepted, partly superseded | Courses: seeded departments, course numbers learned from use — departments now user-creatable (0008) |
 | [0007](./0007-map-provider.md) | Accepted, partly superseded | Google Maps + Places — its curated campus building layer and IP-restricted server key are superseded by 0008 |
-| [0008](./0008-sprint-2-schema-decisions.md) | Accepted | Sprint 2 schema: RLS deny by default, derived seats, server-written Places locations, anonymised deletion, user-created departments |
+| [0008](./0008-sprint-2-schema-decisions.md) | Accepted, amended | Sprint 2 schema: RLS deny by default, derived seats, server-written Places locations, anonymised deletion, user-created departments — departments closed again by 0013 |
 | [0009](./0009-auth-settings-as-code.md) | **Proposed** | Security-relevant Supabase auth settings live in `config.toml` with production's values; CI checks them against the hosted project (from the Sprint 4 security review) |
 | [0010](./0010-account-deletion-secret-key.md) | **Proposed** | Account deletion (US-24) deletes the caller's own auth user with the secret key; a trigger cancels their upcoming hosted sessions in the same transaction |
 | [0011](./0011-rate-limits-in-the-database.md) | Accepted | Rate limits live in the database: a trigger for direct inserts, `consume_rate_limit()` for server-only work, both per `auth.uid()` and failing closed (Sprint 4 security audit, SEC-03 and SEC-05) |
 | [0012](./0012-hosting-and-release.md) | Accepted | Hosting and release: stay on Vercel + Supabase; staging is a second Supabase project and a Preview deployment; production is promoted by a `v*` tag with a teammate's approval; the Docker image is built and published in CI and used for local setup, not by Vercel (Sprint 5) |
+| [0013](./0013-closed-departments.md) | **Proposed** | The Vanderbilt catalogue is imported; departments are a closed list enforced by the database; courses are still created on use, without a title; one searchable course box in every form (amends 0008 rule 8, #115) |
 
 ## On "Proposed"
 

@@ -26,7 +26,8 @@ import { notFound } from "next/navigation";
 import { editSession } from "@/app/sessions/actions";
 import CreateSessionForm from "@/components/CreateSessionForm";
 import { LINK, PAGE_LEAD, PAGE_TITLE, PANEL } from "@/components/ui/styles";
-import { getSession, listDepartments } from "@/lib/sessions";
+import { formatCourseText } from "@/lib/session-course";
+import { getSession } from "@/lib/sessions";
 import { requireUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -71,8 +72,6 @@ export default async function EditSessionPage({ params }: { params: Promise<{ id
     );
   }
 
-  const departments = await listDepartments();
-
   return (
     <main className="min-w-0">
       <Link href={`/sessions/${session.id}`} className={`${LINK} mb-2`}>
@@ -86,7 +85,6 @@ export default async function EditSessionPage({ params }: { params: Promise<{ id
       </p>
 
       <CreateSessionForm
-        departments={departments}
         action={editSession.bind(null, session.id)}
         submitLabel="Save changes"
         pendingLabel="Saving…"
@@ -99,8 +97,7 @@ export default async function EditSessionPage({ params }: { params: Promise<{ id
         // the visible datetime-local values).
         initialState={{
           values: {
-            departmentCode: session.course.departmentCode,
-            courseNumber: session.course.number,
+            course: formatCourseText(session.course),
             topic: session.topic,
             room: session.room ?? "",
             placeId: session.placeId,

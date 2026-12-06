@@ -10,11 +10,12 @@
  * an error beside each field (`role="alert"`, linked by `aria-describedby`,
  * with `aria-invalid` on the input) plus a form-level message by the button.
  *
- * Field names are createSessionSchema's keys (src/lib/validation.ts), exactly:
- *   departmentCode  a <select> of listDepartments(), plus "Add a department",
- *                   which swaps in a text input submitting under the same
- *                   name (the select then has no name). S2 normalises it.
- *   courseNumber    <CourseNumberInput>, a typeahead; suggestions only.
+ * Field names are createSessionSchema's keys (src/lib/validation.ts), except
+ * the course:
+ *   course          <CourseBox> (#115): one text field, `CS 3251` or a
+ *                   picked `CS 3251 · Title`. The action splits it into
+ *                   departmentCode and courseNumber (withCourseText), so
+ *                   their errors are shown under this box.
  *   topic, room     text; room optional.
  *   placeId         <LocationPicker> submits it itself -- and, with a Maps
  *                   key, `placeSessionToken` beside it (M2), which
@@ -34,31 +35,15 @@
  * KEEPING WHAT THE STUDENT TYPED. React resets the form after every action,
  * including one that returns errors. Uncontrolled inputs (topic, room,
  * capacity) take `state.values` as `defaultValue`, which the reset then
- * restores. Fields with logic attached (new department, course, label, times)
- * are controlled, and a controlled text or hidden input survives the reset.
- * The department <select> is controlled too -- the typeahead and the "add"
- * input depend on it -- and a controlled select does NOT survive: the reset
- * puts it back on its `defaultSelected` option. So it mirrors its value into
- * `defaultSelected`, as <LocationPicker> does, which makes the reset a no-op.
- * (docs/contracts.md suggests `key` + `defaultValue`, which suits an
- * uncontrolled select and does work. This one is controlled because the
- * typeahead and the "add" input read its value on every change; one source
- * of truth -- React state -- beats a state variable and a remounted DOM
- * select that must agree after every submit.) CreateSessionForm.test.tsx
- * submits twice and checks nothing is lost, and fails without the mirror.
+ * restores. Fields with logic attached (course, label, times) are
+ * controlled, and a controlled text or hidden input survives the reset.
+ * CreateSessionForm.test.tsx submits twice and checks nothing is lost.
  *
- * BOTH SELECTS UPDATE ON `input`, NOT ONLY `change` (BUG-15). When a person
- * picks an option, the browser fires `input`, then `change`, as separate
- * events. The form's own onInput refreshes the preview, which re-renders --
- * and a re-render puts a controlled <select> back on its `value` prop. If
- * the select's state only changed on `change`, that re-render lands between
- * the two events with the OLD value, so the pick is undone before React
- * hears about it: the department could never be chosen. Handling `input`
- * too updates the state in the same render. Playwright's selectOption()
- * fires both events from one script call, which hides this; the journeys
- * choose by keyboard instead (tests/e2e/helpers.ts, chooseByKeyboard).
- * (With a Maps key the place picker is a text combobox instead, and React's
- * onChange on a text input already runs on `input`: see PlacesPicker.tsx.)
+ * BUG-15 (a controlled <select> undoing a pick between its `input` and
+ * `change` events) was about the department select, which #115 removed. The
+ * place picker's fixture <select> in LocationPicker.tsx still handles
+ * `input` for the same reason, and the journeys still choose it by keyboard
+ * (tests/e2e/helpers.ts, chooseByKeyboard).
  *
  * `noValidate`: the browser's own validation bubbles are skipped so every
  * message comes from createSessionSchema, worded once. `required`, `min` and
@@ -69,10 +54,10 @@
  * `text-base` on every input so iOS Safari does not zoom on focus.
  */
 
-import { type FormEvent, useActionState, useEffect, useId, useRef, useState } from "react";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
 
 import { createSession, type CreateSessionState } from "@/app/sessions/actions";
-import CourseNumberInput from "@/components/CourseNumberInput";
+import CourseBox from "@/components/CourseBox";
 import LocationPicker, { type PickedPlace } from "@/components/LocationPicker";
 import SessionPreview, { EMPTY_PREVIEW, type PreviewValues } from "@/components/SessionPreview";
 import Icon from "@/components/ui/Icon";
@@ -83,7 +68,6 @@ import {
   HINT,
   INPUT,
   LABEL,
-  SELECT,
 } from "@/components/ui/styles";
 import { isoToLocalInput, localInputToIso } from "@/lib/datetime-local";
 import {
@@ -94,29 +78,24 @@ import {
   ROOM_MAX_LENGTH,
   TOPIC_MAX_LENGTH,
 } from "@/lib/limits";
-import type { Department } from "@/lib/sessions";
+import { parseCourseText } from "@/lib/session-course";
 // Types only: importing a value from validation.ts would ship zod to the
 // browser (see src/lib/limits.ts).
 import type { CreateSessionField } from "@/lib/validation";
 
-/** The department <select>'s value for "Add a department". Never submitted. */
-export const ADD_DEPARTMENT = "__add__";
-
 // Each fieldset is a white section with a plain heading. The legend floats
 // so it sits inside the section rather than on its border.
-const SECTION = "min-w-0 rounded-2xl border border-line bg-white p-5 sm:p-6";
+const SECTION = "min-w-0 rounded-2xl border border-line bg-surface p-5 sm:p-6";
 const LEGEND = "float-left mb-4 w-full text-[17px] font-bold text-ink";
 const GROUP = "clear-both flex flex-col gap-5";
 const DATE_INPUT = INPUT;
 /** A problem shown beside the submit button. */
 const PAGE_ALERT =
-  "rounded-xl border border-danger-on-light/30 bg-danger-on-light/5 px-4 py-3 text-[15px] font-medium text-danger-on-light";
+  "rounded-xl border border-danger-text/30 bg-danger-on-light/5 px-4 py-3 text-[15px] font-medium text-danger-text";
 const STEP_BUTTON =
-  "grid size-12 shrink-0 place-items-center rounded-xl border border-field bg-white text-ink hover:bg-paper";
+  "grid size-12 shrink-0 place-items-center rounded-xl border border-field bg-surface text-ink hover:bg-paper";
 
 export type CreateSessionFormProps = {
-  /** From listDepartments(), ordered by code. */
-  departments: Department[];
   /**
    * useActionState's starting state. `{}` on the page; tests pass one with
    * errors and values to check how it renders. S7 (US-09) also uses it to
@@ -141,7 +120,6 @@ export type CreateSessionFormProps = {
 };
 
 export default function CreateSessionForm({
-  departments,
   initialState = {},
   action = createSession,
   submitLabel = "Create session",
@@ -157,29 +135,14 @@ export default function CreateSessionForm({
     values.repeatWeekly === "on" || values.repeatWeekly === "true",
   );
 
-  // --- Department: a known code, or "add" plus free text -------------------
-  const initialDepartment = initialState.values?.departmentCode ?? "";
-  const initiallyKnown =
-    initialDepartment === "" || departments.some((d) => d.code === initialDepartment);
-  const [departmentChoice, setDepartmentChoice] = useState(
-    initiallyKnown ? initialDepartment : ADD_DEPARTMENT,
-  );
-  const [newDepartment, setNewDepartment] = useState(
-    initiallyKnown ? "" : initialDepartment,
-  );
-  const adding = departmentChoice === ADD_DEPARTMENT;
-  const departmentCode = adding ? newDepartment : departmentChoice;
-  // On `input` as well as `change`: see BUG-15 at the top of this file.
-  const chooseDepartment = (event: FormEvent<HTMLSelectElement>) =>
-    setDepartmentChoice(event.currentTarget.value);
-
-  // Survive React's post-action form reset: see the top of this file.
-  const departmentSelect = useRef<HTMLSelectElement>(null);
-  useEffect(() => {
-    for (const option of departmentSelect.current?.options ?? []) {
-      option.defaultSelected = option.value === departmentChoice;
-    }
-  }, [departmentChoice, departments]);
+  // --- Course: the course box's text, or a prefill of its two halves ------
+  // The edit page and a study request's "Host it" link prefill
+  // departmentCode and courseNumber; a failed submit returns `course`.
+  const initialCourse =
+    initialState.values?.course ??
+    [initialState.values?.departmentCode, initialState.values?.courseNumber]
+      .filter(Boolean)
+      .join(" ");
 
   // --- Location label: prefilled from the picker until the host edits it ----
   const [locationLabel, setLocationLabel] = useState(
@@ -219,10 +182,11 @@ export default function CreateSessionForm({
   const refreshPreview = () => {
     if (!formRef.current) return;
     const data = new FormData(formRef.current);
-    const read = (key: keyof PreviewValues) => String(data.get(key) ?? "");
+    const read = (key: keyof PreviewValues | "course") => String(data.get(key) ?? "");
+    const course = parseCourseText(read("course"));
     const next: PreviewValues = {
-      departmentCode: read("departmentCode"),
-      courseNumber: read("courseNumber"),
+      departmentCode: course?.departmentCode ?? "",
+      courseNumber: course?.number ?? "",
       topic: read("topic"),
       locationLabel: read("locationLabel"),
       room: read("room"),
@@ -258,6 +222,8 @@ export default function CreateSessionForm({
     error: `${prefix}-${field}-error`,
   });
   const errorFor = (field: CreateSessionField) => state.fieldErrors?.[field]?.[0];
+  // The course box carries both halves of the course, so either's error.
+  const courseError = errorFor("departmentCode") ?? errorFor("courseNumber");
   /** aria-invalid and aria-describedby for a field's input. */
   const a11y = (field: CreateSessionField, hasHint = false) => {
     const error = errorFor(field);
@@ -290,74 +256,24 @@ export default function CreateSessionForm({
         </legend>
         <div className={GROUP}>
           <div className={FIELD}>
-            <label htmlFor={`${prefix}-department`} className={LABEL}>
-              Department
+            <label htmlFor={ids("departmentCode").input} className={LABEL}>
+              Course
             </label>
-            <select
-              ref={departmentSelect}
-              id={`${prefix}-department`}
-              // While adding, the text input below submits departmentCode.
-              name={adding ? undefined : "departmentCode"}
-              value={departmentChoice}
-              onInput={chooseDepartment}
-              onChange={chooseDepartment}
-              required
-              {...(adding ? {} : a11y("departmentCode"))}
-              className={SELECT}
-            >
-              <option value="">Choose a department</option>
-              {departments.map((department) => (
-                <option key={department.code} value={department.code}>
-                  {department.name
-                    ? `${department.code} — ${department.name}`
-                    : department.code}
-                </option>
-              ))}
-              <option value={ADD_DEPARTMENT}>Add a department…</option>
-            </select>
-            {!adding && <FieldError id={ids("departmentCode").error} message={errorFor("departmentCode")} />}
-          </div>
-
-          {adding && (
-            <div className={FIELD}>
-              <label htmlFor={ids("departmentCode").input} className={LABEL}>
-                New department code
-              </label>
-              <p id={ids("departmentCode").hint} className={HINT}>
-                The letters before the course number, like BME.
-              </p>
-              <input
-                id={ids("departmentCode").input}
-                name="departmentCode"
-                type="text"
-                value={newDepartment}
-                onChange={(event) => setNewDepartment(event.target.value)}
-                required
-                autoComplete="off"
-                autoCapitalize="characters"
-                spellCheck={false}
-                {...a11y("departmentCode", true)}
-                className={INPUT}
-              />
-              <FieldError id={ids("departmentCode").error} message={errorFor("departmentCode")} />
-            </div>
-          )}
-
-          <div className={FIELD}>
-            <label htmlFor={ids("courseNumber").input} className={LABEL}>
-              Course number
-            </label>
-            <p id={ids("courseNumber").hint} className={HINT}>
-              Like 3251, or 1601L for a lab.
+            <p id={ids("departmentCode").hint} className={HINT}>
+              Search by code or name. Not listed? Type it, like CS 8395.
             </p>
-            <CourseNumberInput
-              id={ids("courseNumber").input}
-              departmentCode={departmentCode}
-              defaultValue={initialState.values?.courseNumber}
-              {...a11y("courseNumber", true)}
+            <CourseBox
+              id={ids("departmentCode").input}
+              defaultValue={initialCourse}
+              aria-invalid={courseError ? true : undefined}
+              aria-describedby={
+                [ids("departmentCode").hint, courseError && ids("departmentCode").error]
+                  .filter(Boolean)
+                  .join(" ")
+              }
               className={INPUT}
             />
-            <FieldError id={ids("courseNumber").error} message={errorFor("courseNumber")} />
+            <FieldError id={ids("departmentCode").error} message={courseError} />
           </div>
 
           <div className={FIELD}>

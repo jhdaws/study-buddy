@@ -341,10 +341,21 @@ jobs:
         if: vars.PRODUCTION_URL != ''
         env:
           PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+        # `vercel deploy --prod` returns once the deployment is ready, but the
+        # production domain can still answer from the old deployment for a
+        # few seconds while its alias moves (BUG-31: v1.0.0's first check
+        # ran 0.7 s after the alias changed and saw the old commit). So ask
+        # again for up to two minutes before calling it a failure; a 5xx or
+        # a wrong commit after that still fails the job.
         run: |
-          body=$(curl --fail --silent --show-error --location --max-time 30 --retry 3 --retry-delay 5 "$PRODUCTION_URL/api/health")
-          echo "$body"
-          commit=$(echo "$body" | jq -r '.commit')
+          for attempt in $(seq 1 24); do
+            body=$(curl --fail --silent --show-error --location --max-time 30 --retry 3 --retry-delay 5 "$PRODUCTION_URL/api/health")
+            echo "$body"
+            commit=$(echo "$body" | jq -r '.commit')
+            [ "$commit" = "$GITHUB_SHA" ] && break
+            echo "Attempt $attempt: $PRODUCTION_URL still serves $commit; asking again in 5 s"
+            sleep 5
+          done
           if [ "$commit" != "$GITHUB_SHA" ]; then
             echo "::error::$PRODUCTION_URL serves commit $commit, not $GITHUB_SHA"
             exit 1

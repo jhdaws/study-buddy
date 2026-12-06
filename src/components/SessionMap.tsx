@@ -8,9 +8,10 @@
  * the browser checks for one first and shows <MapUnavailable> instead.
  *
  * What it draws comes from sessionPins() (src/lib/session-map.ts, unit
- * tested): one pin per PLACE, because sessions at the same `locations` row
- * share exact coordinates and separate markers would hide each other. A
- * place with one session is one marker for that session. Pins sit at the
+ * tested): one pin per SPOT, because sessions at the same `locations` row
+ * (or at place rows a few metres apart, SAME_SPOT_METERS) would otherwise
+ * draw markers that hide each other. A spot with one session is one marker
+ * for that session. Pins sit at the
  * coordinates resolvePlace() validated and stored -- Google's, never the
  * host's -- and the sessions are whatever the browser's filters left, so the
  * map and the list always show the same set.
@@ -22,8 +23,14 @@
  * - Markers are Advanced Markers with a click handler, which Google makes
  *   focusable: Tab reaches each one, and Enter or Space opens it like a tap.
  *   Each is 44 by 54 px (ADR 0004's tap target).
- * - The info window lists the place's sessions -- course, topic, campus
- *   time, seats left -- each with a link to /sessions/[id].
+ * - The info window lists the spot's sessions -- course, topic, campus
+ *   time, seats left -- each with a link to /sessions/[id]. One is open at a
+ *   time: opening a pin closes the last one, and so does tapping the map.
+ * - Its card, shadow and close button are Google's CSS, which only loads if
+ *   the page's CSP nonce is still the document's (BUG-28,
+ *   src/components/CspNonceStyle.tsx). The content also paints its own white
+ *   background, so if Google's CSS is ever refused again the text is still
+ *   readable instead of drawn straight over the street labels.
  * - If Google refuses the key (gm_authFailure: wrong referrer, API off,
  *   billing) or the script fails to load, this swaps itself for
  *   <MapUnavailable>: never Google's grey error box, never its text.
@@ -177,7 +184,7 @@ function PinShape({ full, count, small = false }: { full: boolean; count: number
       aria-hidden="true"
       focusable="false"
       data-full={full || undefined}
-      className="block font-sans drop-shadow-sm"
+      className="theme-light block font-sans drop-shadow-sm"
     >
       <path
         d="M22 52C14 42 4 32.5 4 22a18 18 0 0 1 36 0c0 10.5-10 20-18 30Z"
@@ -207,7 +214,7 @@ function PinShape({ full, count, small = false }: { full: boolean; count: number
 
 function PinHeading({ pin }: { pin: SessionPin }) {
   return (
-    <div className="font-sans">
+    <div className="theme-light bg-white font-sans">
       <h3 className="text-[15px] leading-snug font-bold text-ink">{pin.label}</h3>
       {pin.sessions.length > 1 && (
         <p className="text-sm text-ink-2">{pin.sessions.length} sessions here</p>
@@ -218,7 +225,7 @@ function PinHeading({ pin }: { pin: SessionPin }) {
 
 function PinSessions({ pin }: { pin: SessionPin }) {
   return (
-    <ul className="flex w-64 max-w-full flex-col divide-y divide-line font-sans">
+    <ul className="flex w-64 max-w-full flex-col divide-y divide-line theme-light bg-white font-sans">
       {pin.sessions.map((session) => (
         <li key={session.id} className="py-2.5 first:pt-0 last:pb-0">
           <div className="flex items-baseline justify-between gap-3">

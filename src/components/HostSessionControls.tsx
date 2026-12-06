@@ -31,8 +31,8 @@ import { BUTTON_SECONDARY, FORM_ERROR, PANEL, SECTION_TITLE } from "@/components
 const NOTHING_YET: SessionActionState = {};
 
 const DANGER_BUTTON =
-  "inline-flex min-h-11 items-center justify-center rounded-xl border border-danger-on-light/40 " +
-  "bg-white px-4 text-[15px] font-semibold text-danger-on-light hover:bg-danger-on-light/5 " +
+  "inline-flex min-h-11 items-center justify-center rounded-xl border border-danger-text/40 " +
+  "bg-surface px-4 text-[15px] font-semibold text-danger-text hover:bg-danger-on-light/5 " +
   "disabled:cursor-wait disabled:opacity-70";
 
 export type HostSessionControlsProps = {

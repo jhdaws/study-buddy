@@ -1,19 +1,21 @@
 # Reference data
 
-Starter data for the database. Decided in
+Reference data for the database. Decided in
 [ADR 0008](../docs/adr/0008-sprint-2-schema-decisions.md), which amends ADRs
-0006 and 0007.
+0006 and 0007, and [ADR 0013](../docs/adr/0013-closed-departments.md), which
+closes the department list again (#115).
 
 | File | What |
 | --- | --- |
-| `departments.json` | 10 departments: `code` and `name` |
-| `courses.json` | 27 courses, 2–4 per department: `department_code`, `number`, and `title` |
+| `departments.json` | All 166 subjects in the Vanderbilt catalogue: `code` and `name`. **The closed department list** (#115, [ADR 0013](../docs/adr/0013-closed-departments.md)) |
+| `courses.json` | 3,443 courses: `department_code`, `number`, and `title` |
 
 **These files are the source of truth; `supabase/seed.sql` is generated from
-them.** To change the starter data:
+them.** Both are written by a script, not by hand:
 
 ```bash
-# edit data/departments.json or data/courses.json, then
+npm run catalogue:import             # fetch the catalogue API, rewrite data/*.json
+npm run catalogue:import -- file.json  # or read a saved copy of the API's answer
 npm run db:seed     # rewrites supabase/seed.sql (never touches a database)
 npm run db:reset    # reloads the local database, seed included
 ```
@@ -23,30 +25,39 @@ if the committed one differs. `scripts/build-seed.mjs` also refuses data that
 is not already normalised, a course whose department is missing, duplicates,
 and unknown keys.
 
-`title` and `name` are optional. Leave one out rather than guess — better
-empty than wrong (ADR 0006).
+**A re-import also needs a migration.** Hosted databases (staging and
+production) never run the seed, so new departments and courses reach them
+only through a migration: see `*_s9_closed_departments.sql` and
+`*_s9_catalogue_courses.sql` for the shape (BUG-30). Add the new rows in a
+**new** migration named `*_catalogue_departments.sql` or
+`*_catalogue_courses.sql`; never edit an applied one.
+`src/lib/catalogue-migration.test.ts` checks that all such migrations together
+match `data/`, and fails if `data/` changes and the migrations do not.
 
-## Departments and courses — a handful seeded, the rest learned from use
+`title` and `name` are optional for courses created by students: a real
+department with a course the catalogue lacks is still created on first use,
+without a title (ADR 0006, ADR 0013).
 
-- **A starter set only** (W3; TASK-02 was reduced to this). Chosen as what a
-  CS 4278 team plausibly takes: BSCI, CHEM, CS, DS, ECE, ECON, ES, MATH, PHYS,
-  PSY, with a few courses each — including CS 4278 itself and one
-  letter-suffixed course of each kind (`1601L`, `2100W`).
+## Departments: closed. Courses: the catalogue, plus what students use
 
-- **Students add the rest, departments included.** A student picks a
-  department — or adds one — and types a course number; the first person to
-  use a course creates it, and it becomes a suggestion for everyone after.
-  Normalisation (S2) makes `cs`, ` CS ` and `C.S.` one department, and
-  `CS-3251` and `CS 3251` one course.
+- **Departments are the catalogue's subjects, and nothing else** (#115). The
+  database refuses any other code (`unknown_department`), and the client
+  roles cannot insert into `departments`. Codes are normalised to letters and
+  digits, so the catalogue's `CAL-NYC` is `CALNYC` and `PSY-PC` is `PSYPC`.
 
-- **Duplicates are an accepted risk.** Nothing stops `COMPSCI` being added
-  alongside `CS`. Usage ranking floats the real one, and `merged_into` on
-  both tables lets duplicates be collapsed later without a migration.
+- **Courses are the catalogue, plus any a student uses that it lacks.** The
+  first person to use a missing course creates it, without a title.
+  Normalisation (S2) makes `cs 3251`, `CS-3251` and `C.S. 3251` one course.
+
+- **Departments students invented before #115** stay where they are, so no
+  session loses its course. They can be merged into the real department with
+  `merged_into` (ADR 0013).
 
 ### Where the data came from
 
-The **Vanderbilt Undergraduate Catalog 2026-27**, read on 2026-09-29 through
-the catalogue's public course API:
+The **Vanderbilt Undergraduate Catalog 2026-27**, read on 2026-09-29 (the
+first hand-picked seed) and again in full on 2026-12-04 (#115), through the
+catalogue's public course API:
 `https://vanderbilt.kuali.co/api/v1/catalog/courses/69861616dc1d2450f8837f3a`
 (the list of catalogues, with their ids, is at
 `https://vanderbilt.kuali.co/api/v1/catalog/public/catalogs`). No login is
@@ -55,8 +66,9 @@ needed.
 - Department codes and names are the catalogue's subject codes and subject
   descriptions, verbatim — hence `Psychology (AS)`, which the catalogue uses
   to tell it apart from Peabody's `PSY-PC`.
-- Every course number and title was checked against the API by script. All
-  titles are verbatim except **ES 1401**, where the catalogue's
+- Every course number and title comes from the API by script
+  (`scripts/import-catalogue.mjs`). All titles are verbatim, with runs of
+  whitespace collapsed, except **ES 1401**, where the catalogue's
   `Module1` is written `Module 1`, matching Modules 2 and 3.
 - Only the numbers and titles were checked, not what the courses cover or
   whether they run this term.

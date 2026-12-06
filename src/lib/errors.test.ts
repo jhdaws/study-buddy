@@ -81,8 +81,10 @@ describe("databaseErrorMessage: creating a session (S1-S3)", () => {
     ["not_signed_in", "You've been signed out. Sign in again and try."],
     ["display_name_required", "Add a display name before hosting a session."],
     ["starts_in_past", "That start time has already passed."],
-    ["department_required", "Choose or add a department."],
+    ["department_required", "Choose a course from the list, or type one like CS 3251."],
     ["invalid_course_number", "Enter a 4-digit course number, like 3251 or 2100W."],
+    // #115: the department list is closed; an invented one is refused.
+    ["unknown_department", "That department isn't in the Vanderbilt catalogue. Choose a course from the list."],
   ])("maps the raised message %j", (message, expected) => {
     expect(databaseErrorMessage({ message, code: "P0001" })).toBe(expected);
   });
@@ -148,8 +150,8 @@ describe("databaseErrorMessage: the catalogue insert limit (SEC-03)", () => {
 
   it("maps catalogue_limit_reached to the limit, in the student's words", () => {
     expect(databaseErrorMessage(raised)).toBe(
-      "You've added a lot of new courses and departments lately — the limit is 10 of each an " +
-        "hour and 30 a day. Choose one that's already listed, or try again later.",
+      "You've added a lot of new courses lately — the limit is 10 an hour and 30 a day. " +
+        "Choose one that's already listed, or try again later.",
     );
   });
 

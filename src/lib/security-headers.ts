@@ -31,7 +31,10 @@
 //   style-src    <style> and <link> elements need the nonce too. The Maps API
 //                copies it onto the <style> elements it inserts from the
 //                first style[nonce] on the page: the empty one the root
-//                layout renders for that purpose.
+//                layout renders for that purpose (<CspNonceStyle>). It must
+//                keep the DOCUMENT's nonce: RSC responses carry their own
+//                fresh one, which this policy -- fixed at document load --
+//                does not allow (BUG-28).
 //                style-src-attr 'unsafe-inline' is for style="" attributes,
 //                which a nonce cannot cover: React renders inline styles into
 //                the server HTML (AuthScene, the code boxes in SignInForm),
@@ -67,6 +70,13 @@ export type ContentSecurityPolicyOptions = {
   googleMaps: boolean;
   /** `next dev`: React and Next's dev tooling need eval and un-nonced styles. */
   dev: boolean;
+  /**
+   * V7: Sentry's ingest origin (sentryOrigin() in src/lib/monitoring.ts),
+   * where the browser sends errors, when this build has browser monitoring
+   * (NEXT_PUBLIC_SENTRY_DSN). Only connect-src gets it: the SDK is our own
+   * bundled script, served from 'self', never Sentry's CDN.
+   */
+  sentryOrigin?: string | null;
 };
 
 /** A fresh, unguessable nonce: 128 random bits, base64. One per request. */
@@ -117,6 +127,7 @@ export function contentSecurityPolicy({
   supabaseUrl,
   googleMaps,
   dev,
+  sentryOrigin = null,
 }: ContentSecurityPolicyOptions): string {
   const supabase = new URL(supabaseUrl);
   const supabaseSocket = `${supabase.protocol === "https:" ? "wss:" : "ws:"}//${supabase.host}`;
@@ -137,7 +148,13 @@ export function contentSecurityPolicy({
     "style-src-attr": ["'unsafe-inline'"],
     "img-src": ["'self'", "data:", "blob:", ...google("img-src")],
     "font-src": ["'self'", ...google("font-src")],
-    "connect-src": ["'self'", supabase.origin, supabaseSocket, ...google("connect-src")],
+    "connect-src": [
+      "'self'",
+      supabase.origin,
+      supabaseSocket,
+      ...google("connect-src"),
+      ...(sentryOrigin ? [sentryOrigin] : []),
+    ],
     "worker-src": google("worker-src"),
     "frame-src": google("frame-src"),
     "object-src": ["'none'"],

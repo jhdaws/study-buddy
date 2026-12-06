@@ -71,6 +71,176 @@ spends its first hour rediscovering the same dead end.
 
 ---
 
+## 2026-12-06 · v1.0.0 is live; the production health check raced the alias (BUG-31)
+
+**Branch:** claude/project-thread-hq5w3w · **Commits made:** see the PR
+
+### What changed
+- `.github/workflows/deploy.yml` — "Production answers" retries `/api/health` every 5 s, up to 24 times, until it reports the tagged commit. The first real production deploy (v1.0.0, run 47703382207) failed only because it checked 0.7 s after Vercel moved the alias.
+- `docs/ops/RUNBOOK.md` — what to do when that step fails but the deploy succeeded.
+
+### Things the next agent should be careful about
+- Production (study-buddy-jdaws.vercel.app) serves 1.0.0, commit b750dbf, database reachable, checked 21:28Z 12/6 via the Vercel MCP. The cloud container's proxy blocks *.vercel.app; `mcp__Vercel__web_fetch_vercel_url` reaches it.
+- Run 47703382207 is still red. Re-running its failed job would re-run migrations (none pending) and redeploy the same commit, and needs a production approval again. It is not needed for production to be right.
+- 8 production env vars are Secret type, so `vercel pull` writes "[SENSITIVE]" placeholders at build. None is `NEXT_PUBLIC_*`, so nothing wrong is inlined into the client; server code reads the real values at runtime.
+
+## 2026-12-06 · Version bump to 1.0.0 for production (V9, #155)
+
+**Branch:** claude/project-thread-hq5w3w · **Commits made:** see the PR
+
+### What changed
+- `package.json`, `package-lock.json` — `1.0.0-rc1` -> `1.0.0` (`npm version 1.0.0 --no-git-tag-version`).
+- `CHANGELOG.md` — `[Unreleased]` closed as `[1.0.0] - 2026-12-06`, listing everything merged in Sprint 5; there is no separate `[1.0.0-rc1]` section.
+- `docs/bug_database.md` — BUG-27 (#193), BUG-28 and BUG-29 (#197), BUG-30 (#200) marked fixed; all four PRs are merged and main's staging smoke is green.
+
+### Decided in conversation, not yet written down
+- Jack asked to "update prod" on 12/6, the freeze day, instead of waiting for Tue 12/8. So 1.0.0 goes to production now; the 12/8 checkpoint becomes the rollback drill (`v1.0.1`), report and presentation.
+
+### Things the next agent should be careful about
+- `v1.0.0-rc1` was never tagged. The only commit where it can pass the gate is `c14625d` (the last one with `1.0.0-rc1` in `package.json`, staging smoke green). Tag it before or after this PR merges; it deploys nothing.
+- `v1.0.0` must go on this PR's merge commit, after that commit's own green "staging smoke".
+
+## 2026-12-06 · Dark theme across the app, matching sign-in (s5-ui-dark-theme)
+
+**Branch:** s5-ui-dark-theme · **Commits made:** see the PR
+
+### What changed
+- `src/app/globals.css` — the app tokens are now dark (option B, "Lamplight": navy surfaces on near-black navy, the sign-in lamp's amber for buttons, links and focus, a faint warm glow at the top of the page). New tokens: `surface` (was `bg-white`), `on-brand`, `brand-hover`, `danger-text`. `theme-light` puts the old light values back for the map popup, which sits inside Google's white InfoWindow.
+- ~20 components — class swaps only, no behaviour or text changes, so e2e selectors are untouched.
+- Sidebar "Delete my account" — a menu-style row with a trash icon; red only on hover.
+- `src/app/globals.test.ts` — fails if any text token drops below AA on paper or surface.
+
+### Decided in conversation, not yet written down
+- Jack asked for a darker theme like sign-in and was shown three options (screenshots in the project's sprint5/dark-theme folder). He picked B (Lamplight). A (navy + blue) was built first while he chose; switching between them is only the token values in globals.css.
+
+### Things the next agent should be careful about
+- Don't use `bg-white`, `text-white` or `text-ink` for app UI any more: use `bg-surface`, `text-on-brand`, `text-ink` on surfaces. `text-ink` is now LIGHT, so it is wrong on any white thing (Google map popups, the sign-in white button, which now uses `text-navy-950`).
+- The real Google map popup was not seen (no Maps key in the cloud); check it on staging.
+## 2026-12-06 · BUG-30: the catalogue's courses reach staging and production by migration
+
+**Branch:** s9-us-02-catalogue-courses-migration · **Commits made:** see the PR
+
+### What changed
+- `*_s9_catalogue_courses.sql` inserts all 3,443 catalogue courses (existing titles kept). #199 had put only the departments in a migration; staging showed 166 departments but 28 courses.
+- `src/lib/catalogue-migration.test.ts` fails if `data/` is re-imported without a matching migration.
+
+### Things the next agent should be careful about
+- Hosted projects never run `supabase/seed.sql`. Anything in `data/` must also be in a migration. Local and CI databases are always reset with the seed, so no test there can notice the gap; check staging itself (the Supabase connector can run a read-only count).
+- Jack was given a one-off `psql ... -f supabase/seed.sql` command for staging; it is idempotent, so it does no harm if run before this migration lands.
+
+## 2026-12-06 · Main's Deploy is red: staging smoke still used the old Department field (BUG-29)
+
+**Branch:** `s5-ui-fixes` (PR #197, at Jack's request) · **Commits made:** one, cherry-picked from claude/project-thread-ybp0ne
+
+### What changed
+- `tests/smoke/staging.spec.ts` — "create session" types "CS 3251" into the course box instead of Department + Course number, which #199 removed.
+- `docs/bug_database.md` — BUG-29.
+
+### Things the next agent should be careful about
+- `CI` on main was green throughout; only `Deploy` -> `smoke / smoke` was red (291fc11 and a46c0a9). `tests/smoke/` runs only after a staging deploy, never on a PR, so a form change must update it by hand alongside `tests/e2e/`.
+- Until #197 merges and a Deploy run goes green, no main commit after #199 has a green "staging smoke" status, so the release gate refuses `v1.0.0-rc1` on them.
+- Hosted projects have the closed department list (migration) but not the catalogue's course titles (seed only), so the course box on staging and production offers only courses someone has already used. Not decided whether that is intended.
+
+## 2026-12-04 · UI fixes PR, first fix: map pin popups unreadable (BUG-28)
+
+**Branch:** `s5-ui-fixes` · **Commits made:** see the PR (one commit)
+
+### What changed
+- `src/components/CspNonceStyle.tsx` (new), `src/app/layout.tsx` — the `<style nonce>` carrier keeps the nonce the document was served with. Before, `router.refresh()` and revalidating Server Actions re-rendered the layout with a fresh request nonce the document's CSP does not allow; Google copied it and every Maps style was refused, so the info window drew as bare text over the map
+- `src/components/SessionMap.tsx` — popup content paints its own white background (fallback if Google's CSS is ever refused)
+- `src/lib/session-map.ts` — sessions within 25 m (`SAME_SPOT_METERS`) share a pin, anchored at the soonest one
+- BUG-28, AI log row, `security-headers.ts` comment, unit/component tests, CSP e2e journey now refreshes and checks the nonce
+
+### Decided in conversation, not yet written down
+- Jack wants ONE PR that collects several UI fixes over time (`s5-ui-fixes`). Add later UI fixes to this branch rather than opening new PRs, until Jack says otherwise.
+
+### Things the next agent should be careful about
+- Verified: unit 1150/1150, lint (0 errors), typecheck, build; a production build (`next start`, fake Supabase env) keeps the carrier's nonce equal to the document CSP after `router.refresh()`. Production today changes it (checked in the browser on /login).
+- NOT verified: the real map popup with Google's CSS, because there is no Maps key here. Check on staging or a Vercel preview after merge: sign in, open Map, tap a pin, expect Google's white card with a close button.
+- e2e and db were not run here (CI runs them). The new e2e step uses `window.next.router`, an internal of Next.
+- Dev never shows this bug: dev's CSP allows `'unsafe-inline'` styles.
+## 2026-12-04 · #142: end-to-end test that signed-out Realtime listeners get no roster ids
+
+**Branch:** `s5-us-23-anon-realtime-test` · **Commits made:** see the PR
+
+### What changed
+- `tests/e2e/realtime-signed-out.spec.ts` — new. A signed-out listener and a signed-in watcher subscribe like the session page; a student joins and leaves; the watcher must get the leave with its ids (the control), the signed-out listener no id at all. Runs in the `e2e` job, the one with Realtime
+- Comments and docs that said this was only checked by hand: `tests/db/live-roster.test.ts`, `ci.yml`, `docs/test-cases.md` (US-23), `TEST_PLAN.md`, `docs/code-review/group3-review-received.md` (#5)
+
+### Things the next agent should be careful about
+- **The assertion is "no ids", not "nothing arrives"** (the issue's wording). With the revoke in place Realtime still sometimes sends a DELETE with an empty `old`, as `*_live_roster.sql` says. Verified both ways on a local stack: with `grant select on public.session_attendees to anon` put back the test fails ("a signed-out listener was sent a session id"); without it, it passed 3 runs in a row
+- The test uses supabase-js in Node, not a page, and creates students with the local secret key, so it needs no Mailpit code
+- **Cloud container quirks:** Playwright here is 1.64.1 but the preinstalled Chromium is build 1243, so launch with `executablePath: "/opt/pw-browsers/chromium"` (an untracked override config, not committed). Docker Hub rate-limited the Mailpit image pull once; it worked on retry. In one full local run `next-server` hung at 95% CPU after the "delete my account" journey and the next 6 journeys failed on `page.goto`; all 7 passed on a fresh server. Not reproduced, not logged as a bug
+- **#115 is not started.** The catalogue API (`vanderbilt.kuali.co`) is blocked from the cloud container's proxy
+
+---
+## 2026-12-04 · S9 US-02 (#115): the Vanderbilt catalogue, a closed department list, one course box
+
+**Branch:** s9-us-02-course-catalogue · **Commits made:** see the PR
+
+### What changed
+- `scripts/import-catalogue.mjs` (`npm run catalogue:import`) writes `data/*.json` from the Kuali course API: 166 departments, 3,443 courses. `supabase/seed.sql` regenerated.
+- Migration `20261204221739_s9_closed_departments.sql` inserts all 166 departments, drops `departments_insert`, revokes insert, and makes `get_or_create_course()` raise `unknown_department`. ADR 0013 amends ADR 0008 rule 8.
+- `<CourseBox>` replaces the department select, "Add a department" and `CourseNumberInput` in the create/edit form, study requests, the `/sessions` filter and the profile. One `course` text field, parsed on the server (`parseCourseText`, `withCourseText`).
+- `listDepartments()` and the dead fixture helpers removed.
+
+### Decided in conversation, not yet written down
+- Invented departments already on production are kept, not deleted. Jack runs the query in the PR description against production and decides, per row, merge or leave.
+
+### Open questions for the user
+- What the production query returns, and whether any invented department should be merged (needs Jack, the hosted database is his).
+
+### Things the next agent should be careful about
+- `vanderbilt.kuali.co` is blocked from the cloud container and from Jack's device sandbox. Jack saved the API's answer by hand; the script takes a file path.
+- A department that appears in a later import also needs a new migration: hosted projects never get the seed, and students can no longer add one.
+- When cleaning up test rows on the local database, never delete by a prefix like `like 'Q%'`: it removed the real `QUEC` department and its courses. Test departments are now attributed to a throwaway user, so `seed.test.ts` ignores them.
+- Playwright: the course box's option names end with a session count ("… 1 session"), so match them by regex, not `exact`. The `/sessions` page has both the box ("Find a course") and the chip group ("Filter by course").
+
+## 2026-12-04 · N2 US-10 (#193): reminders moved to their own table, BUG-27
+
+**Branch:** `n2-us-10-reminders` (Tapan's, #193) · **Commits made:** `09060d7` (merge of main), `e4e5612`
+
+### What changed
+- `supabase/migrations/20261201005950_n2_us_10_session_reminders.sql` — edited in place (never applied anywhere: not merged, so not on staging). The reminder is now a row in `session_reminders` (RLS on, no policy, no client grant, FK to the roster row with cascade) instead of `session_attendees.reminder_shown_at`
+- `tests/db/session-reminders.test.ts` — lockdown of the new table; `select *` and a whole-row read of `session_attendees` still work; rejoin reminds again; soonest first; owner email randomised so the file can be re-run
+- `src/lib/database.types.ts` regenerated (CLI 2.120.0); comments in `session-reminders.ts`, `docs/test-cases.md`; BUG-27 in `docs/bug_database.md`; AI log row
+
+### Things the next agent should be careful about
+- **Never hide a column with a column-level SELECT grant on a table that PostgREST embeds or Realtime streams.** Whole-row references (`session_attendees (count)`, `select *`) need every column readable, so the session list and Home failed (BUG-27). Use a separate table. N1 got away with it on `profiles` only because nothing embeds the whole profile row.
+- Merged main into Tapan's branch rather than rebasing, so no force-push on a teammate's branch.
+- Verified on an isolated stack (`project_id` changed, ports 553xx, in `/tmp`): db 345/345, unit 1114/1114, e2e 23/23, lint (0 errors), typecheck, build. The local Playwright pin needs `executablePath: /opt/pw-browsers/chromium` in a scratch config in cloud containers.
+- No e2e journey waits for an actual reminder; `docs/test-cases.md` says so.
+
+---
+
+## 2026-12-04 · #186 (D12 complexity): main merged in
+
+**Branch:** `s5-d12-complexity` (PR #186) · **Commits made:** the merge of `origin/main`
+
+### What changed
+- `docs/ai-usage-log.md`: the only conflict; both sides' rows kept.
+
+### Things the next agent should be careful about
+- `docs/complexity.md` is a snapshot at `0e53f9d` (581 functions, 25 above 10). On the merged tree it is 609 and 26, and V6's `formatLogLine` (15) is now #2 without components. The overall top five are unchanged. Refresh the doc before quoting it in the report.
+- The push clears Jack's approval; #186 needs a fresh one.
+
+---
+
+## 2026-12-04 · #185 (V7 Sentry): main merged in, conflicts resolved
+
+**Branch:** `s5-v7-monitoring` (PR #185) · **Commits made:** the merge of `origin/main`
+
+### What changed
+- `src/proxy.ts`: kept both sides. The proxy now sets V6's request ID and passes V7's Sentry origin to the CSP.
+- `docs/test-cases.md`, `docs/ai-usage-log.md`: both sides' entries and rows kept.
+- The Sentry scrubber (`src/lib/monitoring.ts`, the fix for the review's `sendDefaultPii` blocker) is untouched by the merge.
+
+### Things the next agent should be careful about
+- Main was merged in rather than rebased, so Moses's history is intact and no force-push was needed. The push clears Jack's approval; #185 needs a fresh one.
+- db and e2e were not run locally; CI runs them.
+
+---
+
 ## 2026-11-30 · S11 US-13 + BUG-24/25/26
 
 **Branch:** `s11-us-13-remove-attendee` · **Commits made:** pending push

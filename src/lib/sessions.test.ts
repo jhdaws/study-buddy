@@ -5,10 +5,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   COURSE_SUGGESTION_LIMIT,
   getSession,
-  listDepartments,
   listMySessions,
   listPastSessions,
   listSessionCourses,
+  listSessionRemovals,
   listSessions,
   PAST_SESSIONS_LIMIT,
   searchCourses,
@@ -51,9 +51,9 @@ function fakeBuilder(result: Result, calls: Recorded) {
   return builder;
 }
 
-const db = vi.hoisted(() => ({ from: vi.fn() }));
+const db = vi.hoisted(() => ({ from: vi.fn(), rpc: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({
-  createClient: async () => ({ from: db.from }),
+  createClient: async () => ({ from: db.from, rpc: db.rpc }),
 }));
 
 let calls: Recorded;
@@ -451,120 +451,112 @@ describe("getSession", () => {
   });
 });
 
-describe("listDepartments", () => {
-  it("returns the rows as the picker reads them", async () => {
-    respond([
-      { code: "CS", name: "Computer Science" },
-      { code: "ECON", name: null },
-    ]);
-
-    expect(await listDepartments()).toEqual([
-      { code: "CS", name: "Computer Science" },
-      { code: "ECON", name: null },
-    ]);
-  });
-
-  it("leaves out merged departments and orders by code", async () => {
-    respond([]);
-    await listDepartments();
-
-    // A merged department still exists because courses reference it; offering
-    // it would let the duplicate keep growing (ADR 0008 rule 8).
-    expect(callTo("is")).toEqual(["merged_into", null]);
-    expect(callTo("order")).toEqual(["code", { ascending: true }]);
-  });
-
-  it("throws with the database's reason when the read fails", async () => {
-    respond(null, { message: "permission denied" });
-
-    await expect(listDepartments()).rejects.toThrow(/permission denied/);
-  });
-});
-
-describe("searchCourses", () => {
-  const courseRow = (number: string, sessions: number, title: string | null = null) => ({
-    id: `id-${number}`,
-    department_code: "CS",
+describe("searchCourses (#115: the whole catalogue, one box)", () => {
+  const courseRow = (
+    number: string,
+    sessions: number,
+    title: string | null = null,
+    department = "CS",
+  ) => ({
+    id: `id-${department}-${number}`,
+    department_code: department,
     number,
     title,
     sessions: [{ count: sessions }],
   });
 
-  it("normalises the department, so `cs` finds `CS`", async () => {
-    respond([]);
-    await searchCourses(" cs ", "");
-
-    expect(callTo("eq")).toEqual(["department_code", "CS"]);
-  });
-
-  it("returns nothing for a department that normalises away, without asking the database", async () => {
-    // The host may be midway through typing a department that does not exist
-    // yet -- an empty list, never an error.
+  it("looks nothing up for an empty or unsearchable query", async () => {
     respond([]);
 
-    expect(await searchCourses("...", "3251")).toEqual([]);
+    expect(await searchCourses("   ")).toEqual([]);
+    expect(await searchCourses("%%%")).toEqual([]);
     expect(db.from).not.toHaveBeenCalled();
   });
 
   it("leaves out merged courses", async () => {
     respond([]);
-    await searchCourses("CS", "");
+    await searchCourses("CS");
 
     expect(callTo("is")).toEqual(["merged_into", null]);
   });
 
-  it("matches a course number by prefix and a title by substring", async () => {
+  it("reads `cs 3251` as a department and a number, normalised, or a title", async () => {
     respond([]);
-    await searchCourses("CS", "32");
+    await searchCourses("cs 3251w");
 
-    expect(String(callTo("or")?.[0])).toBe("number.ilike.32%,title.ilike.%32%");
+    expect(String(callTo("or")?.[0])).toBe(
+      "title.ilike.%cs 3251w%,and(department_code.ilike.CS%,number.ilike.3251W%)",
+    );
   });
 
-  it("normalises the number, so `3251w` finds `3251W`", async () => {
+  it("reads `cs3251` without the space the same way", async () => {
     respond([]);
-    await searchCourses("CS", "3251w");
+    await searchCourses("cs3251");
 
-    expect(String(callTo("or")?.[0])).toContain("number.ilike.3251W%");
+    expect(String(callTo("or")?.[0])).toContain("and(department_code.ilike.CS%,number.ilike.3251%)");
   });
 
-  it("asks for every course in the department when the query is empty", async () => {
+  it("matches a bare department by prefix and a bare number by prefix", async () => {
     respond([]);
-    await searchCourses("CS", "   ");
+    await searchCourses("bsci");
+    expect(String(callTo("or")?.[0])).toBe("title.ilike.%bsci%,department_code.ilike.BSCI%");
 
-    // "Most used in this department", for showing suggestions as soon as the
-    // field is focused -- not a wildcard filter, which would behave
-    // differently for a course with no title.
-    expect(callTo("or")).toBeUndefined();
+    respond([]);
+    await searchCourses("32");
+    expect(String(callTo("or")?.[0])).toBe("title.ilike.%32%,number.ilike.32%");
   });
 
-  it("ranks by how many sessions used each course, then by number", async () => {
-    respond([courseRow("1101", 1), courseRow("3251", 9), courseRow("1010", 1)]);
+  it("searches only titles for words that cannot be a code", async () => {
+    respond([]);
+    await searchCourses("software design");
 
-    expect((await searchCourses("CS", "")).map((course) => course.number)).toEqual([
-      "3251",
-      "1010",
-      "1101",
+    expect(String(callTo("or")?.[0])).toBe("title.ilike.%software design%");
+  });
+
+  it("puts the typed department first, then the exact number, then the most used", async () => {
+    respond([
+      courseRow("3251", 0, null, "CSET"),
+      courseRow("1101", 9),
+      courseRow("3251", 1),
+      courseRow("3251W", 5),
     ]);
+
+    expect((await searchCourses("cs 3251")).map((c) => `${c.departmentCode} ${c.number}`)).toEqual([
+      "CS 3251",
+      "CS 1101",
+      "CS 3251W",
+      "CSET 3251",
+    ]);
+  });
+
+  it("ranks by how many sessions used each course, then by code", async () => {
+    respond([
+      courseRow("1101", 1, "Programming", "CS"),
+      courseRow("2100", 9, "Programming", "MATH"),
+      courseRow("1010", 1, "Programming", "CS"),
+    ]);
+
+    expect((await searchCourses("programming")).map((c) => c.number)).toEqual(["2100", "1010", "1101"]);
   });
 
   it("returns at most COURSE_SUGGESTION_LIMIT suggestions", async () => {
     respond(Array.from({ length: 20 }, (_, i) => courseRow(`${1000 + i}`, i)));
 
-    expect(await searchCourses("CS", "")).toHaveLength(COURSE_SUGGESTION_LIMIT);
+    expect(await searchCourses("cs")).toHaveLength(COURSE_SUGGESTION_LIMIT);
   });
 
   it("treats a course no session has used as zero, not missing", async () => {
     respond([{ ...courseRow("3251", 0), sessions: [] }]);
 
-    expect((await searchCourses("CS", ""))[0].sessionCount).toBe(0);
+    expect((await searchCourses("cs"))[0].sessionCount).toBe(0);
   });
 
-  it("carries the course through as the typeahead reads it", async () => {
+  it("carries the course through as the course box reads it", async () => {
     respond([courseRow("3251", 4, "Intermediate Software Design")]);
 
-    expect(await searchCourses("CS", "")).toEqual([
+    expect(await searchCourses("cs 3251")).toEqual([
       {
-        id: "id-3251",
+        id: "id-CS-3251",
         departmentCode: "CS",
         number: "3251",
         title: "Intermediate Software Design",
@@ -576,20 +568,23 @@ describe("searchCourses", () => {
   it("throws with the database's reason when the search fails", async () => {
     respond(null, { message: "statement timeout" });
 
-    await expect(searchCourses("CS", "")).rejects.toThrow(/statement timeout/);
+    await expect(searchCourses("cs")).rejects.toThrow(/statement timeout/);
   });
 
   describe("cannot be used to inject PostgREST filter syntax", () => {
     // `or=(...)` is a string parsed as filter structure, and this query comes
     // from a public GET endpoint. A comma or bracket reaching it unescaped
     // would let a caller rewrite the filter; a `%` would quietly match every
-    // course in the department.
-    // The whole filter, pinned to an exact shape: two needles of nothing but
-    // letters, digits and spaces, and exactly the three `%` the query itself
-    // adds. Asserting the shape rather than listing forbidden characters is
-    // what catches `%` -- a test that strips `%` before looking can never
-    // fail on the one wildcard that matches every row.
-    const SAFE_FILTER = /^number\.ilike\.[\p{L}\p{N} ]*%,title\.ilike\.%[\p{L}\p{N} ]*%$/u;
+    // course. The whole filter is pinned to an exact shape: needles of
+    // nothing but letters, digits and spaces, and only the `%` the query
+    // itself adds.
+    const NEEDLE = "[\\p{L}\\p{N} ]*";
+    const SAFE_FILTER = new RegExp(
+      `^title\\.ilike\\.%${NEEDLE}%` +
+        `(,(department_code\\.ilike\\.\\p{Lu}+%|number\\.ilike\\.[0-9A-Z]+%|` +
+        `and\\(department_code\\.ilike\\.\\p{Lu}+%,number\\.ilike\\.[0-9A-Z]+%\\)))?$`,
+      "u",
+    );
 
     for (const [name, input] of [
       ["a comma", "32,title.ilike.*"],
@@ -597,29 +592,19 @@ describe("searchCourses", () => {
       ["an underscore wildcard", "3_5"],
       ["quotes and backslashes", 'a"b\\c'],
       ["a nested or()", "x),and(id.eq.1"],
+      ["a percent sign", "cs%3251"],
     ] as const) {
       it(`strips ${name}`, async () => {
         respond([]);
-        await searchCourses("CS", input);
+        await searchCourses(input);
 
         expect(String(callTo("or")?.[0])).toMatch(SAFE_FILTER);
       });
     }
 
-    it("sends no filter at all when nothing searchable survives, rather than a bare wildcard", async () => {
-      respond([]);
-      await searchCourses("CS", "%%%");
-
-      // `%` alone sanitises to nothing. Falling through to "no filter" shows
-      // the department's courses, which is the same as an empty query. The
-      // failure to avoid is `title.ilike.%%%%`, a filter that matches
-      // everything *and* reads as though it were restricting something.
-      expect(callTo("or")).toBeUndefined();
-    });
-
     it("does not let a long paste through either", async () => {
       respond([]);
-      await searchCourses("CS", "a".repeat(500));
+      await searchCourses("a".repeat(500));
 
       expect(String(callTo("or")?.[0]).length).toBeLessThan(200);
     });
@@ -752,5 +737,45 @@ describe("listSessionCourses (US-06 chips)", () => {
   it("throws rather than returning an empty list when the read fails", async () => {
     respond(null, { message: "boom" });
     await expect(listSessionCourses()).rejects.toThrow("Could not load the session courses");
+  });
+});
+
+// US-13 follow-up: the host's removed list. It is a secondary list, so a
+// failed call must not take the session page down (Jack's review on #195).
+describe("listSessionRemovals", () => {
+  const SESSION = "11111111-1111-4111-8111-111111111111";
+
+  it("asks the host-only function for this session and maps the rows", async () => {
+    db.rpc.mockResolvedValue({
+      data: [{ user_id: "u1", display_name: "Sam", removed_at: "2026-12-03T18:00:00Z" }],
+      error: null,
+    });
+
+    expect(await listSessionRemovals(SESSION)).toEqual([
+      { userId: "u1", displayName: "Sam", removedAt: "2026-12-03T18:00:00Z" },
+    ]);
+    expect(db.rpc).toHaveBeenCalledWith("list_session_removals", { p_session_id: SESSION });
+  });
+
+  it("returns an empty list when the function returns no rows", async () => {
+    db.rpc.mockResolvedValue({ data: null, error: null });
+    expect(await listSessionRemovals(SESSION)).toEqual([]);
+  });
+
+  it("logs and returns an empty list instead of throwing when the call fails", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    db.rpc.mockResolvedValue({
+      data: null,
+      error: { code: "42501", message: 'permission denied for table "session_removals"' },
+    });
+
+    expect(await listSessionRemovals(SESSION)).toEqual([]);
+
+    // The log keeps the code and the event name, not Postgres's own text (V6).
+    const logged = JSON.stringify(consoleError.mock.calls);
+    expect(logged).toContain("list_session_removals_failed");
+    expect(logged).toContain("sqlstate_42501");
+    expect(logged).not.toMatch(/permission denied/);
+    consoleError.mockRestore();
   });
 });

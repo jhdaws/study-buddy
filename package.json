@@ -1,6 +1,6 @@
 {
   "name": "study-buddy",
-  "version": "1.0.0-rc1",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -18,13 +18,16 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset && npm run db:seed:locations",
     "db:seed": "node scripts/build-seed.mjs",
+    "catalogue:import": "node scripts/import-catalogue.mjs",
     "db:seed:locations": "node scripts/seed-local-locations.mjs",
     "auth:link": "node --env-file=.env.hosted scripts/sign-in-link.mjs",
     "db:types": "supabase gen types --lang typescript --local > src/lib/database.types.ts",
-    "db:status": "supabase status"
+    "db:status": "supabase status",
+    "complexity": "node scripts/complexity.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.0",
+    "@sentry/nextjs": "11.20.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.117.3",
     "@vis.gl/react-google-maps": "^1.10.1",

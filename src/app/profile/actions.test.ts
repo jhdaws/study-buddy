@@ -141,7 +141,7 @@ describe("saveProfile: success", () => {
     server.replies["profile_courses.select"] = { data: [], error: null };
     const state = await saveProfile(
       {},
-      form({ courses: ["CS 2201"], courseDepartment: "MATH", courseNumber: " 2300 " }),
+      form({ courses: ["CS 2201"], course: " math 2300 · Multivariable Calculus " }),
     );
     expect(state.courses).toEqual(["CS 2201", "MATH 2300"]);
     expect(opsOn("profile_courses", "insert")[0].args).toEqual([
@@ -176,7 +176,7 @@ describe("saveProfile: refusals", () => {
   it("returns field errors without touching the database", async () => {
     const state = await saveProfile({}, form({ major: "x".repeat(81), courses: ["CS 32"] }));
     expect(state.fieldErrors?.major?.[0]).toContain("80");
-    expect(state.fieldErrors?.courses?.[0]).toContain("isn't a course number");
+    expect(state.fieldErrors?.courses?.[0]).toContain("“CS 32” isn't a course.");
     expect(state.values?.major).toBe("x".repeat(81));
     expect(server.ops).toEqual([]);
   });

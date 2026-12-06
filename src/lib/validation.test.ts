@@ -24,6 +24,7 @@ import {
   STUDY_REQUEST_NOTE_MAX_LENGTH,
   studyRequestSchema,
   verifyCodeSchema,
+  withCourseText,
 } from "./validation";
 
 // A fixed clock for every time rule, so the tests do not depend on when they
@@ -234,7 +235,7 @@ describe("createSessionSchema (US-02)", () => {
       expect(
         fieldErrors(createSessionSchema(NOW).safeParse(validSession({ departmentCode: "--" })))
           .departmentCode,
-      ).toEqual(["Choose or add a department."]);
+      ).toEqual(["Choose a course from the list, or type one like CS 3251."]);
     });
 
     it(`accepts a department code of ${DEPARTMENT_CODE_MAX_LENGTH} after normalising, and refuses one longer`, () => {
@@ -614,8 +615,8 @@ describe("studyRequestSchema (US-16, R1)", () => {
   it("asks for a department and a course number when they are missing", () => {
     const errors = fieldErrors(studyRequestSchema.safeParse({}));
 
-    expect(errors.departmentCode).toEqual(["Choose or add a department."]);
-    expect(errors.courseNumber).toEqual(["Enter a course number."]);
+    expect(errors.departmentCode).toEqual(["Choose a course from the list, or type one like CS 3251."]);
+    expect(errors.courseNumber).toEqual(["Choose a course from the list, or type one like CS 3251."]);
   });
 
   it("refuses a course number that is not four digits", () => {
@@ -699,5 +700,38 @@ describe("chatMessageSchema (US-05)", () => {
     expect(parse("x".repeat(1001)).error?.issues[0].message).toBe(
       "Keep messages to 1000 characters or fewer.",
     );
+  });
+});
+
+describe("withCourseText (#115: one course box)", () => {
+  it.each([
+    ["CS 3251", "CS", "3251"],
+    ["cs3251w", "CS", "3251W"],
+    ["CS 3251 · Intermediate Software Design", "CS", "3251"],
+    ["  c.s.-3251  ", "CS", "3251"],
+  ])("splits %j into a department and a number", (course, departmentCode, courseNumber) => {
+    expect(withCourseText({ course, topic: "t" })).toEqual({ topic: "t", departmentCode, courseNumber });
+  });
+
+  it("keeps a malformed number, so the student hears about the number", () => {
+    const input = withCourseText({ course: "CS 32" });
+    expect(input).toEqual({ departmentCode: "CS", courseNumber: "32" });
+    const errors = fieldErrors(studyRequestSchema.safeParse(input));
+    expect(errors.courseNumber?.[0]).toMatch(/4-digit course number/);
+  });
+
+  it.each(["", "   ", "software design", "3251"])(
+    "asks for a course when %j has no department or no number",
+    (course) => {
+      const errors = fieldErrors(studyRequestSchema.safeParse(withCourseText({ course })));
+      expect(errors.departmentCode).toEqual([
+        "Choose a course from the list, or type one like CS 3251.",
+      ]);
+    },
+  );
+
+  it("leaves input without a course box alone", () => {
+    const input = { departmentCode: "CS", courseNumber: "3251" };
+    expect(withCourseText(input)).toBe(input);
   });
 });

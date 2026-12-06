@@ -302,13 +302,14 @@ describe("SessionRoster: reporting someone (US-18)", () => {
       { userId: "rem-2", displayName: null, removedAt: "2026-12-03T18:05:00Z" },
     ];
 
-    it("shows the removed list with Restore buttons to the host", () => {
+    it("shows the removed list with Allow back buttons and a hint to the host", () => {
       renderRoster({ viewerId: "host", action: "hosting", removedAttendees: removed });
       expect(screen.getByRole("heading", { name: "Removed" })).toBeTruthy();
       expect(screen.getByText("Sam")).toBeTruthy();
       expect(screen.getByText("A student")).toBeTruthy();
-      expect(screen.getByRole("button", { name: "Restore Sam" })).toBeTruthy();
-      expect(screen.getByRole("button", { name: "Restore this student" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Allow Sam back" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Allow this student back" })).toBeTruthy();
+      expect(screen.getByText(/lets them join again/)).toBeTruthy();
     });
 
     it("does not show the removed list to non-hosts", () => {

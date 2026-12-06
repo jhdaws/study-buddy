@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import { fixtureSessionList } from "./fixtures";
-import { sessionPins, sessionView } from "./session-map";
+import { SAME_SPOT_METERS, sessionPins, sessionView } from "./session-map";
 import type { SessionListItem } from "./sessions";
 
 // Thursday 1 Oct 2026, 10 AM in Nashville.
@@ -104,6 +104,41 @@ describe("sessionPins", () => {
   it("treats coordinates a few centimetres apart as one spot", () => {
     const pins = sessionPins(
       [session({ id: "a" }), session({ id: "b", lat: FEATHERINGILL.lat + 0.000_000_1 })],
+      NOW,
+    );
+
+    expect(pins).toHaveLength(1);
+  });
+
+  it("shares one pin between two place rows a few metres apart (one building)", () => {
+    // About 10 m north: Google's place and the host's own label for it.
+    const pins = sessionPins(
+      [
+        session({ id: "a" }),
+        session({ id: "b", locationLabel: "Featheringill lobby", room: null, lat: FEATHERINGILL.lat + 0.000_09 }),
+      ],
+      NOW,
+    );
+
+    expect(pins).toHaveLength(1);
+    expect(pins[0].position).toEqual(FEATHERINGILL);
+    expect(pins[0].sessions.map((item) => item.where)).toEqual(["2nd floor study area", "Featheringill lobby"]);
+  });
+
+  it(`keeps places more than ${SAME_SPOT_METERS} m apart on their own pins`, () => {
+    // About 33 m north: a neighbouring building, not the same one.
+    const pins = sessionPins(
+      [session({ id: "a" }), session({ id: "b", lat: FEATHERINGILL.lat + 0.000_3 })],
+      NOW,
+    );
+
+    expect(pins).toHaveLength(2);
+  });
+
+  it("does not split one spot across a rounding boundary", () => {
+    // 1 cm apart, either side of a 5th-decimal rounding edge.
+    const pins = sessionPins(
+      [session({ id: "a", lat: 36.144_444_99 }), session({ id: "b", lat: 36.144_445_01 })],
       NOW,
     );
 

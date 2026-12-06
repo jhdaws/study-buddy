@@ -251,6 +251,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"session_reminders": {
+                  Row: {
+                    "session_id": string,"shown_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "session_id": string,"shown_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "session_id"?: string,"shown_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "session_reminders_session_id_user_id_fkey"
+      columns: ["session_id","user_id"]
+isOneToOne: true
+      referencedRelation: "session_attendees"
+      referencedColumns: ["session_id","user_id"]
+    }
+                  ]
                 },"session_removals": {
                   Row: {
                     "removed_at": string,"removed_by": string,"session_id": string,"user_id": string
@@ -371,6 +391,9 @@ isOneToOne: false
 "consume_rate_limit":
 { Args: { "p_bucket": string }; Returns: number
                            },
+"count_due_session_reminders":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "count_new_sessions_in_my_courses":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
@@ -416,6 +439,11 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"due_session_reminders":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "ends_at": string,"location_label": string,"session_id": string,"starts_at": string,"topic": string
+            }[]
+                           },
 "get_or_create_course":
 { Args: { "p_course_number": string,"p_department_code": string }; Returns: string
                            },

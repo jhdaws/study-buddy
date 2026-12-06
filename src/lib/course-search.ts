@@ -15,21 +15,20 @@ import type { CourseSuggestion } from "@/lib/sessions";
 export const COURSE_SEARCH_PATH = "/api/courses";
 
 /**
- * Course suggestions for a department and a partial number, most used first.
+ * Course suggestions for what is typed in the course box, best first.
  *
- * Returns `[]` without a request when `departmentCode` is blank. Throws on a
- * non-2xx response. Pass an AbortSignal and abort it when the next keystroke
- * arrives, so a slow response for `3` cannot overwrite the one for `32`; an
- * aborted call rejects with a DOMException named "AbortError" -- ignore it.
+ * Returns `[]` without a request when `query` is blank. Throws on a non-2xx
+ * response. Pass an AbortSignal and abort it when the next keystroke
+ * arrives, so a slow response for `cs` cannot overwrite the one for `cs 32`;
+ * an aborted call rejects with a DOMException named "AbortError" -- ignore it.
  */
 export async function fetchCourseSuggestions(
-  departmentCode: string,
   query: string,
   options: { signal?: AbortSignal } = {},
 ): Promise<CourseSuggestion[]> {
-  if (!departmentCode.trim()) return [];
+  if (!query.trim()) return [];
 
-  const params = new URLSearchParams({ department: departmentCode, q: query });
+  const params = new URLSearchParams({ q: query });
   const response = await fetch(`${COURSE_SEARCH_PATH}?${params}`, {
     headers: { accept: "application/json" },
     signal: options.signal,
