@@ -71,6 +71,21 @@ spends its first hour rediscovering the same dead end.
 
 ---
 
+## 2026-12-04 · #142: end-to-end test that signed-out Realtime listeners get no roster ids
+
+**Branch:** `s5-us-23-anon-realtime-test` · **Commits made:** see the PR
+
+### What changed
+- `tests/e2e/realtime-signed-out.spec.ts` — new. A signed-out listener and a signed-in watcher subscribe like the session page; a student joins and leaves; the watcher must get the leave with its ids (the control), the signed-out listener no id at all. Runs in the `e2e` job, the one with Realtime
+- Comments and docs that said this was only checked by hand: `tests/db/live-roster.test.ts`, `ci.yml`, `docs/test-cases.md` (US-23), `TEST_PLAN.md`, `docs/code-review/group3-review-received.md` (#5)
+
+### Things the next agent should be careful about
+- **The assertion is "no ids", not "nothing arrives"** (the issue's wording). With the revoke in place Realtime still sometimes sends a DELETE with an empty `old`, as `*_live_roster.sql` says. Verified both ways on a local stack: with `grant select on public.session_attendees to anon` put back the test fails ("a signed-out listener was sent a session id"); without it, it passed 3 runs in a row
+- The test uses supabase-js in Node, not a page, and creates students with the local secret key, so it needs no Mailpit code
+- **Cloud container quirks:** Playwright here is 1.64.1 but the preinstalled Chromium is build 1243, so launch with `executablePath: "/opt/pw-browsers/chromium"` (an untracked override config, not committed). Docker Hub rate-limited the Mailpit image pull once; it worked on retry. In one full local run `next-server` hung at 95% CPU after the "delete my account" journey and the next 6 journeys failed on `page.goto`; all 7 passed on a fresh server. Not reproduced, not logged as a bug
+- **#115 is not started.** The catalogue API (`vanderbilt.kuali.co`) is blocked from the cloud container's proxy
+
+---
 ## 2026-12-04 · S9 US-02 (#115): the Vanderbilt catalogue, a closed department list, one course box
 
 **Branch:** s9-us-02-course-catalogue · **Commits made:** see the PR
