@@ -13,28 +13,44 @@ version is a `v*` tag that `deploy.yml` deployed (`docs/ops/RUNBOOK.md`).
 
 ## [Unreleased]
 
-Planned as **1.0.0-rc1** at the feature freeze (Sun 2026-12-06), then
-**1.0.0** in production (Tue 2026-12-08). At the freeze, rename this heading
-to `[1.0.0-rc1] - 2026-12-06` and move anything that missed it back under a
-new `[Unreleased]`.
+## [1.0.0] - 2026-12-06
+
+The first numbered release, and the one we present on 8 December 2026. It
+is everything from Sprint 5. `package.json` said `1.0.0-rc1` from the freeze
+plan until this release; the commit before the version bump (`c14625d`) is
+the feature-freeze commit.
 
 ### Added
 
+- Hosts can remove a disruptive attendee from their session (US-13, #188).
+- A reminder 30 minutes before a session you joined (US-10, #193).
+- Report an inappropriate chat message (US-18, second half, #184).
+- The course box knows the whole Vanderbilt catalogue: pick from the real
+  departments and courses instead of typing a department and number
+  separately (US-02, #199, #200).
 - The app can be run locally with one command, `docker compose up`, and every
-  merge builds a container image (#172). *(Known problems with that local
-  setup are listed under "Known issues" below.)*
+  merge builds a container image (#172).
+- A health check at `/api/health` that reports the version, the commit and
+  whether the database answers (#182).
 
 ### Changed
 
+- One dark theme across the whole app, matching the sign-in page (#201).
+- Map pin popups are readable: the session's details no longer draw
+  white-on-white (BUG-28, #197).
 - New versions reach students through a staging copy first, and only after
-  automatic checks there pass and a teammate approves (#149).
+  automatic checks there pass and a teammate approves (#149, #177, #191).
+- Behind the scenes: structured logs with a request ID (#183), error tracking
+  and an uptime check (#185).
 
-### Known issues
+### Fixed
 
-- Under `docker compose up`, session chat and the live roster cannot reach the
-  database from the browser, and creating a session fails without a Google
-  key (BUG-24, BUG-25 in `docs/bug_database.md`). The hosted app is not
-  affected.
+- Under `docker compose up`, session chat and the live roster now reach the
+  database, and creating a session works without a Google key (BUG-24,
+  BUG-25, #188). The container image no longer ships source maps (BUG-26,
+  #188).
+- Courses from the catalogue now exist on staging and production, not only
+  locally (BUG-30, #200).
 
 ## [0.3.0] - 2026-11-12
 
@@ -98,7 +114,8 @@ End of Sprint 3 (tag `sprint3`).
 End of Sprint 2: the project skeleton, database schema and starter course
 data (#1–#6, #26–#29). Nothing a student could use yet.
 
-[Unreleased]: https://github.com/jhdaws/study-buddy/compare/3d3e100...HEAD
+[Unreleased]: https://github.com/jhdaws/study-buddy/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/jhdaws/study-buddy/compare/3d3e100...v1.0.0
 [0.3.0]: https://github.com/jhdaws/study-buddy/compare/sprint3...3d3e100
 [0.2.0]: https://github.com/jhdaws/study-buddy/tree/sprint3
 [0.1.0]: https://github.com/jhdaws/study-buddy/tree/9781ea3

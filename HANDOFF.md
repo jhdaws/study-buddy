@@ -71,6 +71,22 @@ spends its first hour rediscovering the same dead end.
 
 ---
 
+## 2026-12-06 · Version bump to 1.0.0 for production (V9, #155)
+
+**Branch:** claude/project-thread-hq5w3w · **Commits made:** see the PR
+
+### What changed
+- `package.json`, `package-lock.json` — `1.0.0-rc1` -> `1.0.0` (`npm version 1.0.0 --no-git-tag-version`).
+- `CHANGELOG.md` — `[Unreleased]` closed as `[1.0.0] - 2026-12-06`, listing everything merged in Sprint 5; there is no separate `[1.0.0-rc1]` section.
+- `docs/bug_database.md` — BUG-27 (#193), BUG-28 and BUG-29 (#197), BUG-30 (#200) marked fixed; all four PRs are merged and main's staging smoke is green.
+
+### Decided in conversation, not yet written down
+- Jack asked to "update prod" on 12/6, the freeze day, instead of waiting for Tue 12/8. So 1.0.0 goes to production now; the 12/8 checkpoint becomes the rollback drill (`v1.0.1`), report and presentation.
+
+### Things the next agent should be careful about
+- `v1.0.0-rc1` was never tagged. The only commit where it can pass the gate is `c14625d` (the last one with `1.0.0-rc1` in `package.json`, staging smoke green). Tag it before or after this PR merges; it deploys nothing.
+- `v1.0.0` must go on this PR's merge commit, after that commit's own green "staging smoke".
+
 ## 2026-12-06 · Dark theme across the app, matching sign-in (s5-ui-dark-theme)
 
 **Branch:** s5-ui-dark-theme · **Commits made:** see the PR
