@@ -36,7 +36,7 @@ export default function AppShell({
 
   return (
     <div className="app-backdrop min-h-dvh lg:flex">
-      <div className="sticky top-0 hidden h-dvh w-60 shrink-0 border-r border-line bg-white lg:block">{sidebar}</div>
+      <div className="sticky top-0 hidden h-dvh w-60 shrink-0 border-r border-line bg-surface lg:block">{sidebar}</div>
       <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
         {header}
         {/* Bottom padding clears the floating tab bar on phones. */}

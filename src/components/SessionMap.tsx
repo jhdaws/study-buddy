@@ -184,7 +184,7 @@ function PinShape({ full, count, small = false }: { full: boolean; count: number
       aria-hidden="true"
       focusable="false"
       data-full={full || undefined}
-      className="block font-sans drop-shadow-sm"
+      className="theme-light block font-sans drop-shadow-sm"
     >
       <path
         d="M22 52C14 42 4 32.5 4 22a18 18 0 0 1 36 0c0 10.5-10 20-18 30Z"
@@ -214,7 +214,7 @@ function PinShape({ full, count, small = false }: { full: boolean; count: number
 
 function PinHeading({ pin }: { pin: SessionPin }) {
   return (
-    <div className="bg-white font-sans">
+    <div className="theme-light bg-white font-sans">
       <h3 className="text-[15px] leading-snug font-bold text-ink">{pin.label}</h3>
       {pin.sessions.length > 1 && (
         <p className="text-sm text-ink-2">{pin.sessions.length} sessions here</p>
@@ -225,7 +225,7 @@ function PinHeading({ pin }: { pin: SessionPin }) {
 
 function PinSessions({ pin }: { pin: SessionPin }) {
   return (
-    <ul className="flex w-64 max-w-full flex-col divide-y divide-line bg-white font-sans">
+    <ul className="flex w-64 max-w-full flex-col divide-y divide-line theme-light bg-white font-sans">
       {pin.sessions.map((session) => (
         <li key={session.id} className="py-2.5 first:pt-0 last:pb-0">
           <div className="flex items-baseline justify-between gap-3">

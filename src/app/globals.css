@@ -4,12 +4,17 @@
  * Study Buddy design tokens -- from the Claude Design spec "Design system,
  * sign-in and home dashboard" (2026-10-11), pages 2-4.
  *
- * One theme, not light/dark. Since the 2026-10-11 calm pass the app is
- * white surfaces on paper (tokens just below); the navy shades and the
- * on-dark text colours remain for the sign-in scene. Originally: pale sky surfaces carrying navy "glass" cards,
- * and a dark scene for sign-in. Text colours were re-measured for WCAG AA
- * (4.5:1) at the LIGHTEST point of dark glass (#2a4d80, the card top over
- * sky-100). Two values differ from the spec for that reason:
+ * One theme, not light/dark. Since 2026-12-06 (s5-ui-dark-theme) the app is
+ * dark, to match the sign-in scene: navy surfaces on near-black navy, blue
+ * fills, light blue links. The only light island left is the map popup,
+ * which sits inside Google's white InfoWindow -- `.theme-light` below
+ * puts the previous light values back for it. History: 2026-10-11 to
+ * 2026-12-06 the app was white surfaces on paper (the "calm pass"); before
+ * that, pale sky surfaces carrying navy glass cards.
+ *
+ * Text colours were measured for WCAG AA (4.5:1) on BOTH paper (#050e20)
+ * and surface (#0b1a33); the lower figure is the one given beside each
+ * token. On the sign-in card (navy-900 glass) the old rules still hold:
  *   danger-on-dark  #FFB4B4 (5.0:1) -- the spec's #FF9E9E is 4.3:1
  *   success-on-dark #6EE7B7 (5.6:1) -- the spec's #34D399 is 4.4:1 as text
  * Never put body text below white/72 on dark glass (5.3:1).
@@ -18,17 +23,21 @@
 @theme {
   --font-sans: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
 
-  /* App surfaces (2026-10-11 calm pass): flat white on a cool off-white,
-     navy for the brand, one blue for links and focus. Measured on white
-     and on paper: ink 16:1, ink-2 6.4:1, signal 5.3:1, seat 4.9:1. */
-  --color-paper: #f4f7fb;
-  --color-line: #dce3ee;
-  --color-field: #7d8ca7; /* control borders, 3:1 on white */
-  --color-ink: #0e1b33;
-  --color-ink-2: #4a5b78;
-  --color-brand: #13294b;
-  --color-signal: #2563c9;
-  --color-seat: #1f7a50;
+  /* App surfaces (2026-12-06 dark pass). Lowest measured contrast, on
+     surface: ink 15.6:1, ink-2 8.6:1, signal 9.4:1, seat 11.4:1,
+     danger-text 10.3:1, field 3.7:1 (control borders need 3:1). White on
+     brand 4.7:1, on brand-hover 5.6:1. */
+  --color-paper: #050e20;
+  --color-surface: #0b1a33; /* cards, panels, inputs, sheets */
+  --color-line: #1c3157;
+  --color-field: #5f7598; /* control borders */
+  --color-ink: #eef3fb;
+  --color-ink-2: #a9b8d0;
+  --color-brand: #2f74c8; /* filled buttons, the one main action */
+  --color-brand-hover: #2a68b4;
+  --color-on-brand: #ffffff; /* text and icons on a brand fill */
+  --color-signal: #8cc4f5; /* links, focus, "Happening now" */
+  --color-seat: #6ee7b7;
 
   --color-navy-950: #050e20;
   --color-navy-900: #0a1a36;
@@ -49,7 +58,8 @@
   --color-success-on-light: #047857;
   --color-danger: #d23f3f; /* destructive fills, white text 4.6:1 */
   --color-danger-on-dark: #ffb4b4;
-  --color-danger-on-light: #b42318;
+  --color-danger-on-light: #b42318; /* destructive fills */
+  --color-danger-text: #ffb4b4; /* destructive text and borders on app surfaces */
   --color-amber: #f6c177; /* the sign-in lamp, and "Last seat" */
 
   --radius-inner: 16px;
@@ -88,9 +98,25 @@
   background-color: var(--color-paper);
 }
 
+/* The previous light values, for the one light island: the map popup inside
+   Google's white InfoWindow (SessionMap.tsx), where dark-theme text would
+   be light on white. */
+@utility theme-light {
+  color-scheme: light;
+  --color-surface: #ffffff;
+  --color-line: #dce3ee;
+  --color-field: #7d8ca7;
+  --color-ink: #0e1b33;
+  --color-ink-2: #4a5b78;
+  --color-signal: #2563c9;
+  --color-seat: #1f7a50;
+  --color-danger-text: #b42318;
+}
+
 @layer base {
   html {
-    color-scheme: light;
+    color-scheme: dark;
+    accent-color: var(--color-brand); /* native checkboxes and radios */
   }
 
   body {

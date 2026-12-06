@@ -27,6 +27,7 @@ const PATHS = {
   check: "m5 12.5 4.5 4.5L19 7.5",
   minus: "M5 12h14",
   list: "M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01",
+  trash: "M4.5 7h15M10 11v6m4-6v6M6.5 7l.8 11.2a2 2 0 0 0 2 1.8h5.4a2 2 0 0 0 2-1.8L17.5 7M9.5 7V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2",
 } as const;
 
 export type IconName = keyof typeof PATHS;

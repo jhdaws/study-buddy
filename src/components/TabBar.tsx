@@ -35,7 +35,7 @@ export default function TabBar({
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       <ul className="mx-auto flex max-w-md">
         {TABS.map(({ href, label, icon }) => {
@@ -63,12 +63,12 @@ export default function TabBar({
                 aria-current={current ? "page" : undefined}
                 className={
                   "flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold " +
-                  (current ? "text-brand" : "text-ink-2 hover:text-ink")
+                  (current ? "text-signal" : "text-ink-2 hover:text-ink")
                 }
               >
                 {icon === "plus" ? (
                   <span
-                    className={`grid size-7 place-items-center rounded-lg ${current ? "bg-brand text-white" : "bg-ink-2/10 text-ink"}`}
+                    className={`grid size-7 place-items-center rounded-lg ${current ? "bg-brand text-on-brand" : "bg-ink-2/10 text-ink"}`}
                   >
                     <Icon name="plus" className="size-5" strokeWidth={2.25} />
                   </span>
@@ -78,7 +78,7 @@ export default function TabBar({
                     {badge > 0 && (
                       <span
                         aria-hidden
-                        className="absolute -top-1 -right-1.5 grid min-w-[1.1rem] place-items-center rounded-full bg-signal px-1 text-[10px] leading-[1.1rem] font-bold text-white"
+                        className="absolute -top-1 -right-1.5 grid min-w-[1.1rem] place-items-center rounded-full bg-brand px-1 text-[10px] leading-[1.1rem] font-bold text-on-brand"
                       >
                         {badge > BADGE_MAX ? `${BADGE_MAX}+` : badge}
                       </span>

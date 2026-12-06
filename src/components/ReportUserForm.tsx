@@ -123,7 +123,7 @@ export default function ReportUserForm({
           {message ? `Report a message from ${name}` : `Report ${name}`}
         </legend>
         {message && (
-          <blockquote className="mb-2 line-clamp-3 rounded-lg border-l-4 border-line bg-white px-3 py-2 text-[15px] break-words whitespace-pre-wrap text-ink-2">
+          <blockquote className="mb-2 line-clamp-3 rounded-lg border-l-4 border-line bg-surface px-3 py-2 text-[15px] break-words whitespace-pre-wrap text-ink-2">
             {message.body}
           </blockquote>
         )}
@@ -170,7 +170,7 @@ export default function ReportUserForm({
           defaultValue={values.note ?? ""}
           aria-invalid={noteError ? true : undefined}
           aria-describedby={[ids.noteHint, noteError && ids.noteError].filter(Boolean).join(" ")}
-          className="block min-h-11 w-full rounded-xl border border-field bg-white px-3.5 py-2.5 text-base text-ink focus:border-signal focus:ring-4 focus:ring-signal/15 focus:outline-none"
+          className="block min-h-11 w-full rounded-xl border border-field bg-surface px-3.5 py-2.5 text-base text-ink focus:border-signal focus:ring-4 focus:ring-signal/15 focus:outline-none"
         />
         <p id={ids.noteHint} className={HINT}>
           Up to {REPORT_NOTE_MAX_LENGTH} characters.

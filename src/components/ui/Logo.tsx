@@ -10,7 +10,7 @@ export function LogoMark({ className = "size-8" }: { className?: string }) {
   return (
     <span
       aria-hidden
-      className={`inline-grid shrink-0 place-items-center rounded-lg bg-brand ${className}`}
+      className={`inline-grid shrink-0 place-items-center rounded-lg bg-blue-600 ${className}`}
     >
       <svg viewBox="0 0 40 40" className="size-full" focusable="false">
         <circle cx="16" cy="20" r="7" fill="#ffffff" />

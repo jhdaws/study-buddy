@@ -71,6 +71,23 @@ spends its first hour rediscovering the same dead end.
 
 ---
 
+## 2026-12-06 · Dark theme across the app, matching sign-in (s5-ui-dark-theme)
+
+**Branch:** s5-ui-dark-theme · **Commits made:** see the PR
+
+### What changed
+- `src/app/globals.css` — the app tokens are now dark (option A, "Library night": navy surfaces on near-black navy, blue fills, light-blue links). New tokens: `surface` (was `bg-white`), `on-brand`, `brand-hover`, `danger-text`. `theme-light` puts the old light values back for the map popup, which sits inside Google's white InfoWindow.
+- ~20 components — class swaps only, no behaviour or text changes, so e2e selectors are untouched.
+- Sidebar "Delete my account" — a menu-style row with a trash icon; red only on hover.
+- `src/app/globals.test.ts` — fails if any text token drops below AA on paper or surface.
+
+### Decided in conversation, not yet written down
+- Jack asked for a darker theme like sign-in and was shown three options (screenshots in the project's sprint5/dark-theme folder). A was recommended and built while he chose; if he picked B (amber) or C (graphite), only the token values in globals.css need to change.
+
+### Things the next agent should be careful about
+- Don't use `bg-white`, `text-white` or `text-ink` for app UI any more: use `bg-surface`, `text-on-brand`, `text-ink` on surfaces. `text-ink` is now LIGHT, so it is wrong on any white thing (Google map popups, the sign-in white button, which now uses `text-navy-950`).
+- The real Google map popup was not seen (no Maps key in the cloud); check it on staging.
+
 ## 2026-12-06 · Main's Deploy is red: staging smoke still used the old Department field (BUG-29)
 
 **Branch:** `s5-ui-fixes` (PR #197, at Jack's request) · **Commits made:** one, cherry-picked from claude/project-thread-ybp0ne

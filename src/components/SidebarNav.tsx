@@ -29,7 +29,7 @@ export default function SidebarNav() {
               aria-current={current ? "page" : undefined}
               className={
                 "flex min-h-11 items-center gap-3 rounded-lg px-3 text-[15px] font-semibold " +
-                (current ? "bg-paper text-brand" : "text-ink-2 hover:bg-paper hover:text-ink")
+                (current ? "bg-paper text-signal" : "text-ink-2 hover:bg-paper hover:text-ink")
               }
             >
               <Icon name={icon} className="size-5" />

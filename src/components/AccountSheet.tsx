@@ -72,7 +72,7 @@ export default function AccountSheet({
         onClick={() => setOpen(true)}
         className="grid size-11 place-items-center rounded-full"
       >
-        <span className="grid size-9 place-items-center rounded-full bg-brand text-sm font-bold text-white">
+        <span className="grid size-9 place-items-center rounded-full bg-brand text-sm font-bold text-on-brand">
           {formatInitial(displayName)}
         </span>
       </button>
@@ -85,14 +85,14 @@ export default function AccountSheet({
               aria-label="Close"
               tabIndex={-1}
               onClick={() => setOpen(false)}
-              className="absolute inset-0 bg-ink/30 sm:bg-transparent"
+              className="absolute inset-0 bg-black/50 sm:bg-transparent"
             />
             <div
               ref={sheet}
               role="dialog"
               aria-modal="true"
               aria-labelledby={titleId}
-              className="absolute inset-x-0 bottom-0 rounded-t-2xl border border-line bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-ink shadow-xl sm:inset-x-auto sm:top-14 sm:right-4 sm:bottom-auto sm:w-80 sm:rounded-2xl"
+              className="absolute inset-x-0 bottom-0 rounded-t-2xl border border-line bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-ink shadow-xl sm:inset-x-auto sm:top-14 sm:right-4 sm:bottom-auto sm:w-80 sm:rounded-2xl"
             >
               <span
                 aria-hidden
@@ -134,7 +134,7 @@ export default function AccountSheet({
               <Link
                 href="/account/delete"
                 onClick={() => setOpen(false)}
-                className="mt-2 flex min-h-11 w-full items-center justify-center text-sm font-semibold text-danger-on-light underline-offset-4 hover:underline"
+                className="mt-2 flex min-h-11 w-full items-center justify-center text-sm font-semibold text-danger-text underline-offset-4 hover:underline"
               >
                 Delete my account
               </Link>

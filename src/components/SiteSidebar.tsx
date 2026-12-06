@@ -45,7 +45,7 @@ async function SidebarAccount() {
     return (
       <Link
         href="/login"
-        className="flex min-h-11 items-center justify-center rounded-xl bg-brand px-4 text-[15px] font-semibold text-white hover:bg-navy-700"
+        className="flex min-h-11 items-center justify-center rounded-xl bg-brand px-4 text-[15px] font-semibold text-on-brand hover:bg-brand-hover"
       >
         Sign in
       </Link>
@@ -58,7 +58,7 @@ async function SidebarAccount() {
       <div className="flex items-center gap-3">
         <span
           aria-hidden
-          className="grid size-9 shrink-0 place-items-center rounded-full bg-brand text-sm font-bold text-white"
+          className="grid size-9 shrink-0 place-items-center rounded-full bg-brand text-sm font-bold text-on-brand"
         >
           {formatInitial(displayName)}
         </span>
@@ -84,8 +84,9 @@ async function SidebarAccount() {
       {/* US-24: explains what is deleted and asks to confirm first. */}
       <Link
         href="/account/delete"
-        className="mt-1 flex min-h-11 items-center px-1 text-sm text-ink-2 hover:text-danger-on-light hover:underline"
+        className="mt-2 flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-semibold text-ink-2 hover:bg-danger-text/10 hover:text-danger-text"
       >
+        <Icon name="trash" className="size-5" />
         Delete my account
       </Link>
     </div>

@@ -119,17 +119,17 @@ function SignedOutHome({ accountDeleted = false }: { accountDeleted?: boolean })
       {accountDeleted && (
         <p
           role="status"
-          className="mb-5 rounded-xl border border-line bg-white px-4 py-3 text-[15px] font-semibold text-ink"
+          className="mb-5 rounded-xl border border-line bg-surface px-4 py-3 text-[15px] font-semibold text-ink"
         >
           Your account and your data have been deleted. Thanks for studying with us.
         </p>
       )}
-      <section className="rounded-2xl bg-brand px-6 py-10 text-white sm:px-10 sm:py-14">
-        <p className="text-sm font-semibold text-blue-200">For Vanderbilt students</p>
+      <section className="rounded-2xl border border-line bg-surface px-6 py-10 text-ink sm:px-10 sm:py-14">
+        <p className="text-sm font-semibold text-signal">For Vanderbilt students</p>
         <h1 className="mt-2 max-w-xl text-[34px] leading-[1.1] font-bold tracking-tight sm:text-[44px]">
           Find people studying your course, tonight.
         </h1>
-        <p className="mt-4 max-w-md text-[17px] text-white/85">
+        <p className="mt-4 max-w-md text-[17px] text-ink-2">
           Join a study session on campus, or start one and let classmates find you.
         </p>
         <Link href="/login" className={`${BUTTON_ON_DARK} mt-8`}>
