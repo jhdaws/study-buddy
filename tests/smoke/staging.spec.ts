@@ -5,7 +5,6 @@ import { expect, test } from "@playwright/test";
 
 import {
   campusTime,
-  chooseByKeyboard,
   choosePlace,
   signInWithPassword,
 } from "./helpers";
@@ -47,14 +46,18 @@ test("create session: a unique topic is stored and shown on the session page", a
   await signInWithPassword(page, "/sessions/new");
 
   const topic = `V4 smoke ${Date.now()}`;
-  await chooseByKeyboard(page.getByLabel("Department"), "CS", "CS");
-  await page.getByLabel("Course number").fill("3251");
+  // #115 replaced Department + Course number with one course box. Type the
+  // course rather than pick a suggestion: hosted projects get the closed
+  // department list by migration but not the catalogue's course titles (the
+  // seed is local only), so staging may offer no "CS 3251" suggestion.
+  const courseBox = page.getByLabel("Course", { exact: true });
+  await courseBox.fill("CS 3251");
   await page.getByLabel("What are you studying?").fill(topic);
   await choosePlace(page);
   await page.getByLabel("Starts").fill(campusTime(2));
   await page.getByLabel("Ends").fill(campusTime(4));
   await page.getByLabel("How many people, including you?").fill("4");
-  await expect(page.getByLabel("Department")).toHaveValue("CS");
+  await expect(courseBox).toHaveValue("CS 3251");
   await page.getByRole("button", { name: "Create session" }).click();
 
   await expect(page).toHaveURL("/sessions");
