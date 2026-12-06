@@ -16,15 +16,12 @@
  *                  reset; after a save the list is replaced by the server's
  *                  normalised copy (`state.courses`).
  *
- * Adding a course: a department <select> (`courseDepartment`) and the
- * session form's typeahead, <CourseNumberInput> (`courseNumber`), then Add.
- * Both are submitted too, so a course typed but never added -- Enter pressed
- * in the number field -- is saved rather than silently dropped. The select is
- * controlled (the typeahead reads it), so it updates on `input` as well as
- * `change` (BUG-15) and mirrors its value into `defaultSelected` so the form
- * reset cannot desynchronise it -- both as in <CreateSessionForm>. Only
- * departments already listed are offered: a student taking a course in a
- * department nobody has added yet adds it by hosting a session.
+ * Adding a course: the course box (#115, <CourseBox>, field `course`).
+ * Picking a suggestion adds it straight away; a typed course is added with
+ * the Add button. The box is submitted too, so a course typed but never
+ * added -- Enter pressed in the box -- is saved rather than silently
+ * dropped. Its department must be in the catalogue; the database refuses
+ * any other.
  *
  * Every rule is checked again by the server and the database; the checks
  * here are for an immediate message. `noValidate`, so every message is worded
@@ -32,10 +29,10 @@
  * every input.
  */
 
-import { type FormEvent, useActionState, useEffect, useId, useRef, useState } from "react";
+import { useActionState, useId, useRef, useState } from "react";
 
 import { saveProfile, type ProfileState } from "@/app/profile/actions";
-import CourseNumberInput from "@/components/CourseNumberInput";
+import CourseBox from "@/components/CourseBox";
 import {
   BUTTON_PRIMARY,
   BUTTON_SECONDARY,
@@ -49,7 +46,8 @@ import {
 } from "@/components/ui/styles";
 import { CLASS_YEAR_LABELS, CLASS_YEARS, type ClassYear, courseKey } from "@/lib/academic";
 import { MAJOR_MAX_LENGTH, MINOR_MAX_LENGTH, PROFILE_COURSES_MAX } from "@/lib/limits";
-import type { CourseLabel, Department } from "@/lib/sessions";
+import { parseCourseText } from "@/lib/session-course";
+import type { CourseLabel } from "@/lib/sessions";
 // Types only: a value from validation.ts would ship zod to the browser.
 import type { ProfileField } from "@/lib/validation";
 
@@ -57,13 +55,7 @@ const SECTION = "min-w-0 rounded-2xl border border-line bg-white p-5 sm:p-6";
 const LEGEND = "float-left mb-4 w-full text-[17px] font-bold text-ink";
 const GROUP = "clear-both flex flex-col gap-5";
 
-/** The same shape the database stores; normalised the way S2 does it. */
-const COURSE_NUMBER = /^[0-9]{4}[A-Z]?$/;
-const normalise = (raw: string) => raw.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
-
 export type ProfileFormProps = {
-  /** From listDepartments(), for the "add a course" picker. */
-  departments: Department[];
   /** What is saved now (getProfile()). */
   profile: {
     major: string | null;
@@ -75,14 +67,13 @@ export type ProfileFormProps = {
   initialState?: ProfileState;
 };
 
-export default function ProfileForm({ departments, profile, initialState = {} }: ProfileFormProps) {
+export default function ProfileForm({ profile, initialState = {} }: ProfileFormProps) {
   const [state, formAction, pending] = useActionState(saveProfile, initialState);
   const values = state.values ?? {};
   const prefix = useId();
   const formRef = useRef<HTMLFormElement>(null);
 
   const [courses, setCourses] = useState<string[]>(() => profile.courses.map(courseKey));
-  const [department, setDepartment] = useState("");
   const [draftKey, setDraftKey] = useState(0);
   const [addError, setAddError] = useState<string | null>(null);
 
@@ -93,37 +84,23 @@ export default function ProfileForm({ departments, profile, initialState = {} }:
     setEchoed(state);
     if (state.saved && state.courses) {
       setCourses(state.courses);
-      setDepartment("");
       setDraftKey((key) => key + 1);
       setAddError(null);
     }
   }
 
-  // Survive React's post-action form reset (see <CreateSessionForm>).
-  const departmentSelect = useRef<HTMLSelectElement>(null);
-  useEffect(() => {
-    for (const option of departmentSelect.current?.options ?? []) {
-      option.defaultSelected = option.value === department;
-    }
-  }, [department, departments]);
-  // On `input` as well as `change`: BUG-15.
-  const chooseDepartment = (event: FormEvent<HTMLSelectElement>) =>
-    setDepartment(event.currentTarget.value);
-
   const full = courses.length >= PROFILE_COURSES_MAX;
 
-  function addCourse() {
-    const input = formRef.current?.elements.namedItem("courseNumber");
-    const number = normalise(input instanceof HTMLInputElement ? input.value : "");
-    if (department === "") {
-      setAddError("Choose the course's department first.");
+  function addCourse(text?: string) {
+    const input = formRef.current?.elements.namedItem("course");
+    const course = parseCourseText(
+      text ?? (input instanceof HTMLInputElement ? input.value : ""),
+    );
+    if (!course) {
+      setAddError("Choose a course from the list, or type one like CS 3251.");
       return;
     }
-    if (!COURSE_NUMBER.test(number)) {
-      setAddError("Enter a 4-digit course number, like 3251 or 2100W.");
-      return;
-    }
-    const key = `${department} ${number}`;
+    const key = `${course.departmentCode} ${course.number}`;
     if (!courses.includes(key)) {
       if (full) {
         setAddError(`List up to ${PROFILE_COURSES_MAX} current courses.`);
@@ -248,46 +225,23 @@ export default function ProfileForm({ departments, profile, initialState = {} }:
           )}
 
           <div className={FIELD}>
-            <label htmlFor={ids("courseDepartment").input} className={LABEL}>
-              Department
+            <label htmlFor={ids("course").input} className={LABEL}>
+              Add a course
             </label>
-            <select
-              ref={departmentSelect}
-              id={ids("courseDepartment").input}
-              name="courseDepartment"
-              value={department}
-              onInput={chooseDepartment}
-              onChange={chooseDepartment}
-              disabled={full}
-              className={SELECT}
-            >
-              <option value="">Choose a department</option>
-              {departments.map((option) => (
-                <option key={option.code} value={option.code}>
-                  {option.name ? `${option.code} — ${option.name}` : option.code}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className={FIELD}>
-            <label htmlFor={ids("courseNumber").input} className={LABEL}>
-              Course number
-            </label>
-            <CourseNumberInput
+            <CourseBox
               key={draftKey}
-              id={ids("courseNumber").input}
-              departmentCode={department}
+              id={ids("course").input}
+              onPick={(course) => addCourse(`${course.departmentCode} ${course.number}`)}
               aria-invalid={addError ? true : undefined}
-              aria-describedby={addError ? ids("courseNumber").error : undefined}
+              aria-describedby={addError ? ids("course").error : undefined}
               className={INPUT}
             />
-            <FieldError id={ids("courseNumber").error} message={addError ?? undefined} />
+            <FieldError id={ids("course").error} message={addError ?? undefined} />
           </div>
 
           <button
             type="button"
-            onClick={addCourse}
+            onClick={() => addCourse()}
             disabled={full}
             className={`${BUTTON_SECONDARY} w-full sm:w-auto sm:self-start`}
           >

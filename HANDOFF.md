@@ -86,6 +86,27 @@ spends its first hour rediscovering the same dead end.
 - **#115 is not started.** The catalogue API (`vanderbilt.kuali.co`) is blocked from the cloud container's proxy
 
 ---
+## 2026-12-04 · S9 US-02 (#115): the Vanderbilt catalogue, a closed department list, one course box
+
+**Branch:** s9-us-02-course-catalogue · **Commits made:** see the PR
+
+### What changed
+- `scripts/import-catalogue.mjs` (`npm run catalogue:import`) writes `data/*.json` from the Kuali course API: 166 departments, 3,443 courses. `supabase/seed.sql` regenerated.
+- Migration `20261204221739_s9_closed_departments.sql` inserts all 166 departments, drops `departments_insert`, revokes insert, and makes `get_or_create_course()` raise `unknown_department`. ADR 0013 amends ADR 0008 rule 8.
+- `<CourseBox>` replaces the department select, "Add a department" and `CourseNumberInput` in the create/edit form, study requests, the `/sessions` filter and the profile. One `course` text field, parsed on the server (`parseCourseText`, `withCourseText`).
+- `listDepartments()` and the dead fixture helpers removed.
+
+### Decided in conversation, not yet written down
+- Invented departments already on production are kept, not deleted. Jack runs the query in the PR description against production and decides, per row, merge or leave.
+
+### Open questions for the user
+- What the production query returns, and whether any invented department should be merged (needs Jack, the hosted database is his).
+
+### Things the next agent should be careful about
+- `vanderbilt.kuali.co` is blocked from the cloud container and from Jack's device sandbox. Jack saved the API's answer by hand; the script takes a file path.
+- A department that appears in a later import also needs a new migration: hosted projects never get the seed, and students can no longer add one.
+- When cleaning up test rows on the local database, never delete by a prefix like `like 'Q%'`: it removed the real `QUEC` department and its courses. Test departments are now attributed to a throwaway user, so `seed.test.ts` ignores them.
+- Playwright: the course box's option names end with a session count ("… 1 session"), so match them by regex, not `exact`. The `/sessions` page has both the box ("Find a course") and the chip group ("Filter by course").
 
 ## 2026-12-04 · N2 US-10 (#193): reminders moved to their own table, BUG-27
 

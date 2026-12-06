@@ -1,15 +1,669 @@
 {
-  "source": "Vanderbilt Undergraduate Catalog 2026-27, via the catalog's public course API (https://vanderbilt.kuali.co/api/v1/catalog/courses/69861616dc1d2450f8837f3a), read 2026-09-29. Codes and names are the catalog's subject codes and subject descriptions, copied verbatim. A starter set chosen for a CS 4278 team, not a full list -- users add the rest (ADR 0008). Edit this file, then run `npm run db:seed`.",
+  "source": "Vanderbilt Undergraduate Catalog 2026-27, via the catalog's public course API (https://vanderbilt.kuali.co/api/v1/catalog/courses/69861616dc1d2450f8837f3a), read 2026-12-04 by scripts/import-catalogue.mjs. Every subject in the catalogue: codes normalised to letters and digits (CAL-NYC is CALNYC), names are the catalog's subject descriptions. This is the closed department list (#115): the database refuses any other code. Regenerate with `npm run catalogue:import`, then `npm run db:seed`; do not edit by hand.",
   "departments": [
-    { "code": "BSCI", "name": "Biological Sciences" },
-    { "code": "CHEM", "name": "Chemistry" },
-    { "code": "CS", "name": "Computer Science" },
-    { "code": "DS", "name": "Data Science" },
-    { "code": "ECE", "name": "Electrical & Computer Engineering" },
-    { "code": "ECON", "name": "Economics" },
-    { "code": "ES", "name": "Engineering Science" },
-    { "code": "MATH", "name": "Mathematics" },
-    { "code": "PHYS", "name": "Physics" },
-    { "code": "PSY", "name": "Psychology (AS)" }
+    {
+      "code": "AADS",
+      "name": "African American Diaspora Studies"
+    },
+    {
+      "code": "AI",
+      "name": "Artificial Intelligence"
+    },
+    {
+      "code": "ANTH",
+      "name": "Anthropology"
+    },
+    {
+      "code": "ARA",
+      "name": "Arabic"
+    },
+    {
+      "code": "ARAM",
+      "name": "Aramaic and Syriac"
+    },
+    {
+      "code": "ARTS",
+      "name": "Art Studio"
+    },
+    {
+      "code": "ASAM",
+      "name": "Asian-American Studies"
+    },
+    {
+      "code": "ASIA",
+      "name": "Asian Studies"
+    },
+    {
+      "code": "ASL",
+      "name": "American Sign Language"
+    },
+    {
+      "code": "ASTR",
+      "name": "Astronomy"
+    },
+    {
+      "code": "BASS",
+      "name": "Performance Instruction: Bass"
+    },
+    {
+      "code": "BCB",
+      "name": "Biochemistry & Chemical Biology"
+    },
+    {
+      "code": "BME",
+      "name": "Biomedical Engineering"
+    },
+    {
+      "code": "BRQ",
+      "name": "Baroque Performance"
+    },
+    {
+      "code": "BSCI",
+      "name": "Biological Sciences"
+    },
+    {
+      "code": "BSSN",
+      "name": "Performance Instruction: Bassoon"
+    },
+    {
+      "code": "BUS",
+      "name": "Business"
+    },
+    {
+      "code": "BUSA",
+      "name": "Business-Arts&Science"
+    },
+    {
+      "code": "CAL",
+      "name": "Culture, Advocacy, & Leadership"
+    },
+    {
+      "code": "CALNYC",
+      "name": "Culture,Advocacy,Leadership-NYC"
+    },
+    {
+      "code": "CCC",
+      "name": "Connected Computing"
+    },
+    {
+      "code": "CE",
+      "name": "Civil Engineering"
+    },
+    {
+      "code": "CES",
+      "name": "Climate & Environmental Studies"
+    },
+    {
+      "code": "CHBE",
+      "name": "Chemical and Biomolecular Engineering"
+    },
+    {
+      "code": "CHEB",
+      "name": "Classical Hebrew"
+    },
+    {
+      "code": "CHEM",
+      "name": "Chemistry"
+    },
+    {
+      "code": "CHIN",
+      "name": "Chinese"
+    },
+    {
+      "code": "CHRK",
+      "name": "Cherokee"
+    },
+    {
+      "code": "CLAR",
+      "name": "Performance Instruction: Clarinet"
+    },
+    {
+      "code": "CLAS",
+      "name": "Classics"
+    },
+    {
+      "code": "CLLO",
+      "name": "Performance Instruction: Cello"
+    },
+    {
+      "code": "CMA",
+      "name": "Cinema and Media Arts"
+    },
+    {
+      "code": "CMAT",
+      "name": "Cinema, Media Arts, & Theatre"
+    },
+    {
+      "code": "CMST",
+      "name": "Communication Studies"
+    },
+    {
+      "code": "COMP",
+      "name": "Music Composition"
+    },
+    {
+      "code": "CORE",
+      "name": "A&S College Core"
+    },
+    {
+      "code": "CREO",
+      "name": "Haitian Creole Language"
+    },
+    {
+      "code": "CS",
+      "name": "Computer Science"
+    },
+    {
+      "code": "CSET",
+      "name": "Communication of Science and Technology"
+    },
+    {
+      "code": "CTLN",
+      "name": "Catalan"
+    },
+    {
+      "code": "DF",
+      "name": "Digital Fabrication"
+    },
+    {
+      "code": "DHUM",
+      "name": "Digital Humanities"
+    },
+    {
+      "code": "DRUM",
+      "name": "Performance Instruction: Drumset"
+    },
+    {
+      "code": "DS",
+      "name": "Data Science"
+    },
+    {
+      "code": "ECE",
+      "name": "Electrical & Computer Engineering"
+    },
+    {
+      "code": "ECON",
+      "name": "Economics"
+    },
+    {
+      "code": "EDML",
+      "name": "Multilingual Learner Education"
+    },
+    {
+      "code": "EDUC",
+      "name": "Education"
+    },
+    {
+      "code": "EES",
+      "name": "Earth and Environmental Sciences"
+    },
+    {
+      "code": "ENED",
+      "name": "English Education"
+    },
+    {
+      "code": "ENGL",
+      "name": "English"
+    },
+    {
+      "code": "ENGM",
+      "name": "Engineering Management"
+    },
+    {
+      "code": "ENVE",
+      "name": "Environmental Engineering"
+    },
+    {
+      "code": "ENVS",
+      "name": "Environmental and Sustainability Studies"
+    },
+    {
+      "code": "ES",
+      "name": "Engineering Science"
+    },
+    {
+      "code": "ESNYC",
+      "name": "Engineering Science-NYC"
+    },
+    {
+      "code": "EUPH",
+      "name": "Performance Instruction: Euphonium"
+    },
+    {
+      "code": "EUS",
+      "name": "European Studies"
+    },
+    {
+      "code": "FDDL",
+      "name": "Performance Instruction: Fiddle"
+    },
+    {
+      "code": "FLED",
+      "name": "Foreign Language Education"
+    },
+    {
+      "code": "FLUT",
+      "name": "Performance Instruction: Flute"
+    },
+    {
+      "code": "FREN",
+      "name": "French"
+    },
+    {
+      "code": "GER",
+      "name": "German"
+    },
+    {
+      "code": "GRK",
+      "name": "Greek"
+    },
+    {
+      "code": "GSS",
+      "name": "Gender and Sexuality Studies"
+    },
+    {
+      "code": "GTR",
+      "name": "Performance Instruction: Guitar Classical"
+    },
+    {
+      "code": "HARP",
+      "name": "Performance Instruction: Harp"
+    },
+    {
+      "code": "HART",
+      "name": "History Of Art"
+    },
+    {
+      "code": "HARTNYC",
+      "name": "History of Art - NYC"
+    },
+    {
+      "code": "HEBR",
+      "name": "Hebrew"
+    },
+    {
+      "code": "HIST",
+      "name": "History"
+    },
+    {
+      "code": "HISTNYC",
+      "name": "History-NYC"
+    },
+    {
+      "code": "HMED",
+      "name": "Humanities Education-PC"
+    },
+    {
+      "code": "HNUR",
+      "name": "Hindi Urdu Language Instruction"
+    },
+    {
+      "code": "HOD",
+      "name": "Human & Organizational Development"
+    },
+    {
+      "code": "HODC",
+      "name": "H&OD: Community Leadership and Development"
+    },
+    {
+      "code": "HODE",
+      "name": "H&OD: Education Policy"
+    },
+    {
+      "code": "HODH",
+      "name": "H&OD: Health & Human Services"
+    },
+    {
+      "code": "HODI",
+      "name": "H&OD: International Leadership and Policy"
+    },
+    {
+      "code": "HODL",
+      "name": "H&OD: Leadership & Organizational Effectiveness"
+    },
+    {
+      "code": "HONS",
+      "name": "Honors"
+    },
+    {
+      "code": "HORN",
+      "name": "Performance Instruction: Horn"
+    },
+    {
+      "code": "HRPS",
+      "name": "Performance Instruction: Harpsichord"
+    },
+    {
+      "code": "HUM",
+      "name": "Humanities"
+    },
+    {
+      "code": "IDS",
+      "name": "Innovation and Design Strategy"
+    },
+    {
+      "code": "IMM",
+      "name": "Immersion Vanderbilt"
+    },
+    {
+      "code": "INDS",
+      "name": "Interdisciplinary Studies"
+    },
+    {
+      "code": "INDSNYC",
+      "name": "Interdisc Studies-NYC"
+    },
+    {
+      "code": "ITA",
+      "name": "Italian"
+    },
+    {
+      "code": "JAPN",
+      "name": "Japanese"
+    },
+    {
+      "code": "JAZZ",
+      "name": "Performance Instruction: Jazz"
+    },
+    {
+      "code": "JS",
+      "name": "Jewish Studies"
+    },
+    {
+      "code": "KICH",
+      "name": "K'iche' - Mayan Language"
+    },
+    {
+      "code": "KOR",
+      "name": "Korean"
+    },
+    {
+      "code": "LACX",
+      "name": "Latin Amer Caribbean Studies"
+    },
+    {
+      "code": "LAS",
+      "name": "Latin American Studies"
+    },
+    {
+      "code": "LAT",
+      "name": "Latin"
+    },
+    {
+      "code": "MALA",
+      "name": "Malagasy"
+    },
+    {
+      "code": "MATH",
+      "name": "Mathematics"
+    },
+    {
+      "code": "MCON",
+      "name": "Conducting"
+    },
+    {
+      "code": "ME",
+      "name": "Mechanical Engineering"
+    },
+    {
+      "code": "MENT",
+      "name": "Music Business/Entrepreneurshp"
+    },
+    {
+      "code": "MHS",
+      "name": "Medicine, Health, and Society"
+    },
+    {
+      "code": "MPED",
+      "name": "Music Pedagogy"
+    },
+    {
+      "code": "MREP",
+      "name": "Music Repertoire/Literature"
+    },
+    {
+      "code": "MS",
+      "name": "Military Science"
+    },
+    {
+      "code": "MSE",
+      "name": "Materials Science & Engineering"
+    },
+    {
+      "code": "MSPC",
+      "name": "Military Science-PC"
+    },
+    {
+      "code": "MTEC",
+      "name": "Music Technology"
+    },
+    {
+      "code": "MTED",
+      "name": "Math Education"
+    },
+    {
+      "code": "MUED",
+      "name": "Music Teacher Education"
+    },
+    {
+      "code": "MUKH",
+      "name": "Keyboard Harmony"
+    },
+    {
+      "code": "MUSC",
+      "name": "Musicianship"
+    },
+    {
+      "code": "MUSE",
+      "name": "Ensembles"
+    },
+    {
+      "code": "MUSL",
+      "name": "Musicology/Ethnomusicology"
+    },
+    {
+      "code": "MUSO",
+      "name": "Other Music Courses"
+    },
+    {
+      "code": "MUTH",
+      "name": "Music Theory"
+    },
+    {
+      "code": "MWEL",
+      "name": "Musicians' Wellness"
+    },
+    {
+      "code": "NANO",
+      "name": "Nanoscience and Nanotechnology"
+    },
+    {
+      "code": "NEXT",
+      "name": "Next Steps"
+    },
+    {
+      "code": "NS",
+      "name": "Naval Science"
+    },
+    {
+      "code": "NSC",
+      "name": "Neuroscience"
+    },
+    {
+      "code": "NSPC",
+      "name": "Naval Science - Peabody"
+    },
+    {
+      "code": "OBOE",
+      "name": "Performance Instruction: Oboe"
+    },
+    {
+      "code": "ORGN",
+      "name": "Performance Instruction: Organ"
+    },
+    {
+      "code": "PBDY",
+      "name": "Peabody College"
+    },
+    {
+      "code": "PERC",
+      "name": "Performance Instruction: Percussion"
+    },
+    {
+      "code": "PERS",
+      "name": "Persian"
+    },
+    {
+      "code": "PHIL",
+      "name": "Philosophy"
+    },
+    {
+      "code": "PHYS",
+      "name": "Physics"
+    },
+    {
+      "code": "PIAN",
+      "name": "Performance Instruction: Piano"
+    },
+    {
+      "code": "PORT",
+      "name": "Portuguese"
+    },
+    {
+      "code": "PPS",
+      "name": "Public Policy Studies"
+    },
+    {
+      "code": "PSCH",
+      "name": "Peabody Honors Scholars"
+    },
+    {
+      "code": "PSCI",
+      "name": "Political Science"
+    },
+    {
+      "code": "PSY",
+      "name": "Psychology (AS)"
+    },
+    {
+      "code": "PSYNYC",
+      "name": "Psychology-NYC"
+    },
+    {
+      "code": "PSYPC",
+      "name": "Psychology-PC"
+    },
+    {
+      "code": "QUEC",
+      "name": "Quechua Language"
+    },
+    {
+      "code": "RLCD",
+      "name": "Romance Languages, Cultures, and Diasporas"
+    },
+    {
+      "code": "RLST",
+      "name": "Religious Studies"
+    },
+    {
+      "code": "RPW",
+      "name": "Robert Penn Warren Center"
+    },
+    {
+      "code": "RUSS",
+      "name": "Russian"
+    },
+    {
+      "code": "SAX",
+      "name": "Performance Instruction: Saxophone"
+    },
+    {
+      "code": "SC",
+      "name": "Scientific Computing"
+    },
+    {
+      "code": "SCED",
+      "name": "Science Education"
+    },
+    {
+      "code": "SMED",
+      "name": "Science Math Education"
+    },
+    {
+      "code": "SNSK",
+      "name": "Sanskrit"
+    },
+    {
+      "code": "SOC",
+      "name": "Sociology"
+    },
+    {
+      "code": "SPAN",
+      "name": "Spanish"
+    },
+    {
+      "code": "SPED",
+      "name": "Special Education"
+    },
+    {
+      "code": "SPEDH",
+      "name": "Special Education: High Incidence"
+    },
+    {
+      "code": "SPEDS",
+      "name": "Special Education: Severe"
+    },
+    {
+      "code": "SPEDV",
+      "name": "Special Education: Vision"
+    },
+    {
+      "code": "SSED",
+      "name": "Social Studies Education"
+    },
+    {
+      "code": "SWAH",
+      "name": "Swahili"
+    },
+    {
+      "code": "TBTN",
+      "name": "Tibetan Language"
+    },
+    {
+      "code": "THTR",
+      "name": "Theatre"
+    },
+    {
+      "code": "TROM",
+      "name": "Performance Instruction: Trombone"
+    },
+    {
+      "code": "TRPT",
+      "name": "Performance Instruction: Trumpet"
+    },
+    {
+      "code": "TUBA",
+      "name": "Performance Instruction: Tuba"
+    },
+    {
+      "code": "TURK",
+      "name": "Turkish"
+    },
+    {
+      "code": "ULAW",
+      "name": "Minor in Legal Studies"
+    },
+    {
+      "code": "VLA",
+      "name": "Performance Instruction: Viola"
+    },
+    {
+      "code": "VLN",
+      "name": "Performance Instruction: Violin"
+    },
+    {
+      "code": "VOIC",
+      "name": "Performance Instruction: Voice"
+    }
   ]
 }

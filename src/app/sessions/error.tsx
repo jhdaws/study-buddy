@@ -2,7 +2,7 @@
 
 /**
  * What /sessions and /sessions/new show when rendering throws -- say
- * listSessions() or listDepartments() cannot reach the database -- instead of
+ * listSessions() cannot reach the database -- instead of
  * a blank screen. Built by W5 (#12).
  *
  * `error.message` is deliberately not shown: in production Next replaces a
