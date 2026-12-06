@@ -71,6 +71,19 @@ spends its first hour rediscovering the same dead end.
 
 ---
 
+## 2026-12-06 · Main's Deploy is red: staging smoke still used the old Department field (BUG-29)
+
+**Branch:** `s5-ui-fixes` (PR #197, at Jack's request) · **Commits made:** one, cherry-picked from claude/project-thread-ybp0ne
+
+### What changed
+- `tests/smoke/staging.spec.ts` — "create session" types "CS 3251" into the course box instead of Department + Course number, which #199 removed.
+- `docs/bug_database.md` — BUG-29.
+
+### Things the next agent should be careful about
+- `CI` on main was green throughout; only `Deploy` -> `smoke / smoke` was red (291fc11 and a46c0a9). `tests/smoke/` runs only after a staging deploy, never on a PR, so a form change must update it by hand alongside `tests/e2e/`.
+- Until #197 merges and a Deploy run goes green, no main commit after #199 has a green "staging smoke" status, so the release gate refuses `v1.0.0-rc1` on them.
+- Hosted projects have the closed department list (migration) but not the catalogue's course titles (seed only), so the course box on staging and production offers only courses someone has already used. Not decided whether that is intended.
+
 ## 2026-12-04 · UI fixes PR, first fix: map pin popups unreadable (BUG-28)
 
 **Branch:** `s5-ui-fixes` · **Commits made:** see the PR (one commit)
