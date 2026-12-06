@@ -243,7 +243,7 @@ export default function CourseBox({
         // Keep focus in the input when an option is pressed, so the tap
         // registers as a click before blur closes the list.
         onMouseDown={(event) => event.preventDefault()}
-        className="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-auto rounded-xl border border-line bg-white p-1 text-ink shadow-lg"
+        className="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-auto rounded-xl border border-line bg-surface p-1 text-ink shadow-lg"
       >
         {suggestions.map((suggestion, index) => (
           <li

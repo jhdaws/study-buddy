@@ -50,7 +50,7 @@ export default function SessionPreview({ values, now }: { values: PreviewValues;
   return (
     <figure aria-hidden className="m-0">
       <figcaption className="mb-2 text-sm font-semibold text-ink-2">How it will look</figcaption>
-      <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-4 rounded-2xl border border-line bg-white px-4 py-4">
+      <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-4 rounded-2xl border border-line bg-surface px-4 py-4">
         <div className="pt-0.5">
           {validTimes ? (
             <>

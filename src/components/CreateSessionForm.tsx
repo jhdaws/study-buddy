@@ -85,15 +85,15 @@ import type { CreateSessionField } from "@/lib/validation";
 
 // Each fieldset is a white section with a plain heading. The legend floats
 // so it sits inside the section rather than on its border.
-const SECTION = "min-w-0 rounded-2xl border border-line bg-white p-5 sm:p-6";
+const SECTION = "min-w-0 rounded-2xl border border-line bg-surface p-5 sm:p-6";
 const LEGEND = "float-left mb-4 w-full text-[17px] font-bold text-ink";
 const GROUP = "clear-both flex flex-col gap-5";
 const DATE_INPUT = INPUT;
 /** A problem shown beside the submit button. */
 const PAGE_ALERT =
-  "rounded-xl border border-danger-on-light/30 bg-danger-on-light/5 px-4 py-3 text-[15px] font-medium text-danger-on-light";
+  "rounded-xl border border-danger-text/30 bg-danger-on-light/5 px-4 py-3 text-[15px] font-medium text-danger-text";
 const STEP_BUTTON =
-  "grid size-12 shrink-0 place-items-center rounded-xl border border-field bg-white text-ink hover:bg-paper";
+  "grid size-12 shrink-0 place-items-center rounded-xl border border-field bg-surface text-ink hover:bg-paper";
 
 export type CreateSessionFormProps = {
   /**

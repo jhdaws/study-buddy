@@ -149,7 +149,7 @@ export default function SessionChat({
                         aria-label={`Report message from ${name}`}
                         aria-expanded={reporting === message.id}
                         onClick={() => setReporting(reporting === message.id ? null : message.id)}
-                        className="ml-1 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-ink-2 hover:bg-paper hover:text-danger-on-light"
+                        className="ml-1 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-ink-2 hover:bg-paper hover:text-danger-text"
                       >
                         Report
                       </button>
@@ -157,7 +157,7 @@ export default function SessionChat({
                   </p>
                   <p
                     className={`mt-0.5 max-w-[85%] rounded-xl px-3.5 py-2 text-[15px] break-words whitespace-pre-wrap ${
-                      mine ? "bg-brand text-white" : "bg-paper text-ink"
+                      mine ? "bg-brand text-on-brand" : "bg-paper text-ink"
                     }`}
                   >
                     {message.body}
@@ -195,7 +195,7 @@ export default function SessionChat({
                   onKeyDown={sendOnEnter}
                   aria-invalid={error ? true : undefined}
                   aria-describedby={error ? ids.error : undefined}
-                  className="block min-h-11 w-full flex-1 resize-none rounded-xl border border-field bg-white px-3.5 py-2.5 text-base text-ink placeholder:text-ink-2/80 focus:border-signal focus:ring-4 focus:ring-signal/15 focus:outline-none"
+                  className="block min-h-11 w-full flex-1 resize-none rounded-xl border border-field bg-surface px-3.5 py-2.5 text-base text-ink placeholder:text-ink-2/80 focus:border-signal focus:ring-4 focus:ring-signal/15 focus:outline-none"
                 />
                 <button type="submit" disabled={pending} className={BUTTON_PRIMARY}>
                   {pending ? "Sending…" : "Send"}

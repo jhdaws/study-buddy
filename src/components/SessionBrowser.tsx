@@ -85,12 +85,12 @@ export type SessionBrowserProps = {
 
 const CHIP =
   "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border px-3.5 text-sm font-semibold whitespace-nowrap transition-colors";
-const CHIP_ON = `${CHIP} border-brand bg-brand text-white`;
-const CHIP_OFF = `${CHIP} border-line bg-white text-ink hover:border-field`;
+const CHIP_ON = `${CHIP} border-brand bg-brand text-on-brand`;
+const CHIP_OFF = `${CHIP} border-line bg-surface text-ink hover:border-field`;
 
 const VIEW_BUTTON =
   "inline-flex min-h-11 items-center gap-1.5 rounded-[10px] px-3.5 text-sm font-semibold whitespace-nowrap transition-colors";
-const VIEW_ON = `${VIEW_BUTTON} bg-brand text-white`;
+const VIEW_ON = `${VIEW_BUTTON} bg-brand text-on-brand`;
 const VIEW_OFF = `${VIEW_BUTTON} text-ink hover:bg-paper`;
 
 /**
@@ -200,7 +200,7 @@ export default function SessionBrowser({
             placeholder="Search courses, topics or places"
             autoComplete="off"
             spellCheck={false}
-            className="block h-12 min-h-11 w-full rounded-xl border border-field bg-white pr-4 pl-11 text-base text-ink placeholder:text-ink-2/80 focus:border-signal focus:ring-4 focus:ring-signal/15 focus:outline-none"
+            className="block h-12 min-h-11 w-full rounded-xl border border-field bg-surface pr-4 pl-11 text-base text-ink placeholder:text-ink-2/80 focus:border-signal focus:ring-4 focus:ring-signal/15 focus:outline-none"
           />
         </div>
         {/* The course box (#115): any course in the catalogue, not only the
@@ -231,7 +231,7 @@ export default function SessionBrowser({
               onPick={(course) =>
                 showCourse({ departmentCode: course.departmentCode, number: course.number })
               }
-              className="block h-12 min-h-11 w-full rounded-xl border border-field bg-white px-4 text-base text-ink placeholder:text-ink-2/80 focus:border-signal focus:ring-4 focus:ring-signal/15 focus:outline-none"
+              className="block h-12 min-h-11 w-full rounded-xl border border-field bg-surface px-4 text-base text-ink placeholder:text-ink-2/80 focus:border-signal focus:ring-4 focus:ring-signal/15 focus:outline-none"
             />
           </div>
           <button type="submit" className={`${BUTTON_SECONDARY} shrink-0`}>
@@ -365,7 +365,7 @@ function ViewToggle({
     <div
       role="group"
       aria-label="Show sessions as"
-      className="inline-flex shrink-0 rounded-xl border border-line bg-white p-0.5"
+      className="inline-flex shrink-0 rounded-xl border border-line bg-surface p-0.5"
     >
       <button
         type="button"

@@ -51,7 +51,7 @@ import type { CourseLabel } from "@/lib/sessions";
 // Types only: a value from validation.ts would ship zod to the browser.
 import type { ProfileField } from "@/lib/validation";
 
-const SECTION = "min-w-0 rounded-2xl border border-line bg-white p-5 sm:p-6";
+const SECTION = "min-w-0 rounded-2xl border border-line bg-surface p-5 sm:p-6";
 const LEGEND = "float-left mb-4 w-full text-[17px] font-bold text-ink";
 const GROUP = "clear-both flex flex-col gap-5";
 

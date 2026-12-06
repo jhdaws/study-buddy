@@ -38,7 +38,7 @@ export default function SessionsError({
   }, [error]);
 
   return (
-    <main className="rounded-2xl border border-line bg-white px-5 py-10 text-center">
+    <main className="rounded-2xl border border-line bg-surface px-5 py-10 text-center">
       <h1 className="text-[22px] font-bold text-ink">This page couldn&apos;t load</h1>
       <p role="alert" className="mt-1 text-[15px] text-ink-2">
         Check your connection and try again.

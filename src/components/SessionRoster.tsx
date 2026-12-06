@@ -176,7 +176,7 @@ export default function SessionRoster({
                     onClick={() =>
                       setReporting(reporting === attendee.userId ? null : attendee.userId)
                     }
-                    className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-2 text-sm font-semibold text-ink-2 hover:bg-paper hover:text-danger-on-light"
+                    className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-2 text-sm font-semibold text-ink-2 hover:bg-paper hover:text-danger-text"
                   >
                     Report
                   </button>

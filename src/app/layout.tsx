@@ -30,7 +30,7 @@ export const viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#0a1a36",
+  themeColor: "#050e20",
 };
 
 // Typed explicitly rather than with Next's generated `LayoutProps<"/">`, so

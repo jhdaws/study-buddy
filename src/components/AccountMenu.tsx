@@ -24,7 +24,7 @@ export default function AccountMenu({
     return (
       <Link
         href="/login"
-        className="inline-flex min-h-11 items-center rounded-full bg-navy-900 px-5 text-base font-bold whitespace-nowrap text-white hover:bg-navy-700"
+        className="inline-flex min-h-11 items-center rounded-full bg-brand px-5 text-base font-bold whitespace-nowrap text-on-brand hover:bg-brand-hover"
       >
         Sign in
       </Link>
