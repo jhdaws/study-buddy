@@ -215,7 +215,9 @@ export default function SessionBrowser({
           origin: { lat: position.coords.latitude, lng: position.coords.longitude },
         }),
       (error) => setNearMe({ status: "failed", message: nearMeMessage(error.code) }),
-      { enableHighAccuracy: false, timeout: 10_000, maximumAge: 60_000 },
+      // maximumAge 0: a tap means "where am I now". A cached fix would sort
+      // from wherever the student was a minute ago, before walking across campus.
+      { enableHighAccuracy: false, timeout: 10_000, maximumAge: 0 },
     );
   };
 

@@ -552,6 +552,12 @@ describe("<SessionBrowser> near me (US-12)", () => {
     fireEvent.click(chip());
 
     expect(getCurrentPosition).toHaveBeenCalledTimes(1);
+    // A fresh fix, not one cached from before the student walked somewhere.
+    expect(getCurrentPosition).toHaveBeenCalledWith(
+      expect.any(Function),
+      expect.any(Function),
+      expect.objectContaining({ maximumAge: 0 }),
+    );
     expect(chip().getAttribute("aria-pressed")).toBe("true");
     expect(topics()).toEqual(["Library session", "Stadium session", "Nowhere session"]);
     const [first, second, third] = screen.getAllByRole("article");
