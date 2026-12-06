@@ -8,6 +8,7 @@ import { connect } from "../db/connection";
 import {
   campusTime,
   chooseByKeyboard,
+  chooseCourse,
   E2E_PASSWORD,
   emailsTo,
   newStudentEmail,
@@ -119,16 +120,31 @@ test("journey 2: a signed-in student hosts a session, and it is saved with them 
 
   const topic = `E2E host journey ${Date.now()}`;
   hostedTopic = topic;
-  // By keyboard, as a person picks: selectOption() hid BUG-15.
-  await chooseByKeyboard(page.getByLabel("Department"), "CS", "CS");
-  await page.getByLabel("Course number").fill("3251");
+  // #115: the department list is closed. An invented department is refused
+  // with a message, and nothing is created.
+  const courseBox = page.getByLabel("Course", { exact: true });
+  await courseBox.fill("QQQZ 1234");
   await page.getByLabel("What are you studying?").fill(topic);
   await chooseByKeyboard(page.getByLabel("Place"), "Feath", "ChIJ-FAKE-featheringill-hall");
   await page.getByLabel("Starts").fill(campusTime(2));
   await page.getByLabel("Ends").fill(campusTime(4));
   await page.getByLabel("How many people, including you?").fill("4");
-  // Typing in later fields re-renders the form; the department must survive.
-  await expect(page.getByLabel("Department")).toHaveValue("CS");
+  await page.getByRole("button", { name: "Create session" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "isn't in the Vanderbilt catalogue" })).toBeVisible();
+  await expect(page).toHaveURL("/sessions/new");
+  // What the host typed survives the refusal.
+  await expect(courseBox).toHaveValue("QQQZ 1234");
+
+  // By keyboard, as a person picks: the course box searches the catalogue
+  // and fills in the official title.
+  await chooseCourse(courseBox, "cs 3251", "CS 3251 · Intermediate Software Design");
+  await page.getByLabel("What are you studying?").fill(topic);
+  await chooseByKeyboard(page.getByLabel("Place"), "Feath", "ChIJ-FAKE-featheringill-hall");
+  await page.getByLabel("Starts").fill(campusTime(2));
+  await page.getByLabel("Ends").fill(campusTime(4));
+  await page.getByLabel("How many people, including you?").fill("4");
+  // Typing in later fields re-renders the form; the course must survive.
+  await expect(courseBox).toHaveValue("CS 3251 · Intermediate Software Design");
   await page.getByRole("button", { name: "Create session" }).click();
 
   await expect(page).toHaveURL("/sessions");
@@ -392,8 +408,7 @@ test("home (H1, US-15): your own sessions first, then your past ones with \"Host
   await signInAsNewStudent(page, newStudentEmail("home"), "Hollis Home");
 
   const topic = `E2E home journey ${Date.now()}`;
-  await chooseByKeyboard(page.getByLabel("Department"), "CS", "CS");
-  await page.getByLabel("Course number").fill("3251");
+  await page.getByLabel("Course", { exact: true }).fill("CS 3251");
   await page.getByLabel("What are you studying?").fill(topic);
   await chooseByKeyboard(page.getByLabel("Place"), "Feath", "ChIJ-FAKE-featheringill-hall");
   await page.getByLabel("Starts").fill(campusTime(2));
@@ -434,8 +449,7 @@ test("home (H1, US-15): your own sessions first, then your past ones with \"Host
   // "Host it again" opens the create form with the course filled in (#124's prefill).
   await past.getByRole("link", { name: "Host CS 3251 again" }).click();
   await expect(page).toHaveURL(/\/sessions\/new\?department=CS&course=3251/);
-  await expect(page.getByLabel("Department")).toHaveValue("CS");
-  await expect(page.getByLabel("Course number")).toHaveValue("3251");
+  await expect(page.getByLabel("Course", { exact: true })).toHaveValue("CS 3251");
 });
 
 test("sign-out (US-21): the session ends, and private pages send the student back to sign in", async ({
@@ -489,8 +503,7 @@ test("journey 5 (US-09): the host edits their own session, and the change is sav
   await signInAsNewStudent(page, email, "Morgan Mutable");
 
   const topic = `E2E edit journey ${Date.now()}`;
-  await chooseByKeyboard(page.getByLabel("Department"), "CS", "CS");
-  await page.getByLabel("Course number").fill("3251");
+  await page.getByLabel("Course", { exact: true }).fill("CS 3251");
   await page.getByLabel("What are you studying?").fill(topic);
   await chooseByKeyboard(page.getByLabel("Place"), "Feath", "ChIJ-FAKE-featheringill-hall");
   await page.getByLabel("Starts").fill(campusTime(2));
@@ -517,8 +530,7 @@ test("journey 5 (US-09): the host edits their own session, and the change is sav
   // The form arrives prefilled with what the session already is -- including
   // the place, which the host did not pick again. If that regressed, saving
   // would clear the location rather than keep it.
-  await expect(page.getByLabel("Department")).toHaveValue("CS");
-  await expect(page.getByLabel("Course number")).toHaveValue("3251");
+  await expect(page.getByLabel("Course", { exact: true })).toHaveValue("CS 3251 · Intermediate Software Design");
   await expect(page.getByLabel("What are you studying?")).toHaveValue(topic);
   await expect(page.getByLabel("How many people, including you?")).toHaveValue("4");
 
@@ -623,8 +635,7 @@ test("study requests (US-16, R1): a student asks for a course, a host picks it u
   await signInAsNewStudent(page, newStudentEmail("journey5"), "Sam Seeker", "/sessions");
 
   await page.getByRole("button", { name: "Request a session" }).click();
-  await chooseByKeyboard(page.getByLabel("Department"), "CS", "CS");
-  await page.getByLabel("Course number").fill(courseNumber);
+  await page.getByLabel("Course", { exact: true }).fill(`CS ${courseNumber}`);
   await page.getByLabel(/Note/).fill(note);
   await page.getByRole("button", { name: "Post request" }).click();
 
@@ -643,8 +654,7 @@ test("study requests (US-16, R1): a student asks for a course, a host picks it u
   // student gives up.
   await row.getByRole("link", { name: "Host one" }).click();
   await expect(page).toHaveURL(`/sessions/new?department=CS&course=${courseNumber}`);
-  await expect(page.getByLabel("Department")).toHaveValue("CS");
-  await expect(page.getByLabel("Course number")).toHaveValue(courseNumber);
+  await expect(page.getByLabel("Course", { exact: true })).toHaveValue(`CS ${courseNumber}`);
 
   // Withdrawing takes it off the list for everyone.
   await page.goto("/sessions");
@@ -677,6 +687,7 @@ test("study requests (US-16, R1): a student asks for a course, a host picks it u
 
 test("course filter (US-06, S8): filtering by course keeps only that course, and the URL is shareable", async ({
   page,
+  browser,
 }) => {
   // Two courses of our own, so the filter's effect is this journey's doing
   // and not whatever else is open on the shared local database.
@@ -689,8 +700,7 @@ test("course filter (US-06, S8): filtering by course keeps only that course, and
 
   async function host(courseNumber: string, topic: string) {
     await page.goto("/sessions/new");
-    await chooseByKeyboard(page.getByLabel("Department"), "CS", "CS");
-    await page.getByLabel("Course number").fill(courseNumber);
+    await page.getByLabel("Course", { exact: true }).fill(`CS ${courseNumber}`);
     await page.getByLabel("What are you studying?").fill(topic);
     await chooseByKeyboard(page.getByLabel("Place"), "Feath", "ChIJ-FAKE-featheringill-hall");
     await page.getByLabel("Starts").fill(campusTime(2));
@@ -715,6 +725,34 @@ test("course filter (US-06, S8): filtering by course keeps only that course, and
   await expect(page.locator("article").filter({ hasText: topicB })).toBeVisible();
   await expect(page.locator("article").filter({ hasText: topicA })).toHaveCount(0);
 
+  // The course box filters too (#115), by code and number.
+  await page.getByRole("button", { name: "All courses" }).click();
+  await expect(page).toHaveURL("/sessions");
+  await page.getByLabel("Find a course").fill(`cs ${courseA}`);
+  await page.getByLabel("Find a course").press("Escape");
+  await page.getByRole("button", { name: "Filter", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`[?&]course=CS-${courseA}\\b`));
+  await expect(page.locator("article").filter({ hasText: topicA })).toBeVisible();
+  await expect(page.locator("article").filter({ hasText: topicB })).toHaveCount(0);
+
+  // Without JavaScript the box is a plain text field in a GET form, and the
+  // server reads what was typed.
+  const noScript = await browser.newContext({
+    javaScriptEnabled: false,
+    storageState: await page.context().storageState(),
+  });
+  try {
+    const plain = await noScript.newPage();
+    await plain.goto("/sessions");
+    await plain.getByLabel("Find a course").fill(`CS ${courseB}`);
+    await plain.getByRole("button", { name: "Filter", exact: true }).click();
+    await expect(plain).toHaveURL(/[?&]course=CS(\+|%20)/);
+    await expect(plain.locator("article").filter({ hasText: topicB })).toBeVisible();
+    await expect(plain.locator("article").filter({ hasText: topicA })).toHaveCount(0);
+  } finally {
+    await noScript.close();
+  }
+
   // A shared link lands on the same filtered view.
   await page.goto(`/sessions?course=CS-${courseB}`);
   await expect(page.locator("article").filter({ hasText: topicB })).toBeVisible();
@@ -736,8 +774,7 @@ test("delete my account (US-24): the account and its data go, hosted sessions ar
 
   // Host a session first, so there is something deleting must cancel.
   const topic = `E2E deletion journey ${Date.now()}`;
-  await chooseByKeyboard(page.getByLabel("Department"), "CS", "CS");
-  await page.getByLabel("Course number").fill("3251");
+  await page.getByLabel("Course", { exact: true }).fill("CS 3251");
   await page.getByLabel("What are you studying?").fill(topic);
   await chooseByKeyboard(page.getByLabel("Place"), "Feath", "ChIJ-FAKE-featheringill-hall");
   await page.getByLabel("Starts").fill(campusTime(2));
@@ -798,9 +835,10 @@ test("academic profile (US-11): a student fills in their major, year and courses
 
   await page.getByLabel("Major (optional)").fill("Computer Science");
   await chooseByKeyboard(page.getByLabel("Year"), "Jun", "junior");
-  await chooseByKeyboard(page.getByLabel("Department"), "CS", "CS");
-  await page.getByLabel("Course number").fill("3251");
-  await page.getByRole("button", { name: "Add course" }).click();
+  // Picking a suggestion adds it straight away (#115).
+  await page.getByLabel("Add a course").focus();
+  await page.keyboard.type("cs 3251", { delay: 30 });
+  await page.getByRole("option", { name: "CS 3251 · Intermediate Software Design" }).click();
   const courses = page.getByRole("list", { name: "Your current courses" });
   await expect(courses).toContainText("CS 3251");
 
@@ -830,8 +868,9 @@ test("new in your courses (N1, US-17): another student's session in an enrolled 
   // created after Reese's own last_seen_sessions_at (defaults to account
   // creation).
   await signInAsNewStudent(page, newStudentEmail("n1reader"), "Reese Reader", "/profile");
-  await chooseByKeyboard(page.getByLabel("Department"), "CS", "CS");
-  await page.getByLabel("Course number").fill("3251");
+  // Typed rather than picked: the Add course button reads the text.
+  await page.getByLabel("Add a course").fill("CS 3251");
+  await page.getByLabel("Add a course").press("Escape");
   await page.getByRole("button", { name: "Add course" }).click();
   await expect(page.getByRole("list", { name: "Your current courses" })).toContainText("CS 3251");
   await page.getByRole("button", { name: "Save profile" }).click();
@@ -845,8 +884,7 @@ test("new in your courses (N1, US-17): another student's session in an enrolled 
   try {
     const host = await hostContext.newPage();
     await signInAsNewStudent(host, newStudentEmail("n1host"), "Hayden Host");
-    await chooseByKeyboard(host.getByLabel("Department"), "CS", "CS");
-    await host.getByLabel("Course number").fill("3251");
+    await host.getByLabel("Course", { exact: true }).fill("CS 3251");
     await host.getByLabel("What are you studying?").fill(topic);
     await chooseByKeyboard(host.getByLabel("Place"), "Feath", "ChIJ-FAKE-featheringill-hall");
     await host.getByLabel("Starts").fill(campusTime(2));
@@ -928,8 +966,7 @@ test("repeat weekly (US-20, S10): creating with repeat for 3 weeks yields 3 sess
   const topic = `E2E weekly ${Date.now()}`;
   await signInAsNewStudent(page, newStudentEmail("weekly"), "Wendy Weekly");
 
-  await chooseByKeyboard(page.getByLabel("Department"), "CS", "CS");
-  await page.getByLabel("Course number").fill("3251");
+  await page.getByLabel("Course", { exact: true }).fill("CS 3251");
   await page.getByLabel("What are you studying?").fill(topic);
   await chooseByKeyboard(page.getByLabel("Place"), "Feath", "ChIJ-FAKE-featheringill-hall");
   await page.getByLabel("Starts").fill(campusTime(2));
@@ -986,8 +1023,7 @@ test("block a user (US-22): A blocks B from a roster, B's later join is refused,
   // page, the list), so neither helper may assume where it starts.
   async function hostSession(actor: typeof page, topic: string) {
     await actor.goto("/sessions/new");
-    await chooseByKeyboard(actor.getByLabel("Department"), "CS", "CS");
-    await actor.getByLabel("Course number").fill("3251");
+    await actor.getByLabel("Course", { exact: true }).fill("CS 3251");
     await actor.getByLabel("What are you studying?").fill(topic);
     await chooseByKeyboard(actor.getByLabel("Place"), "Feath", "ChIJ-FAKE-featheringill-hall");
     await actor.getByLabel("Starts").fill(campusTime(2));
@@ -1061,8 +1097,7 @@ test("session chat (US-05, C1): two students exchange messages live, a non-atten
 
   // The host creates a session of their own, so this journey depends on no other.
   await signInAsNewStudent(page, newStudentEmail("chathost"), "Cary Chathost");
-  await chooseByKeyboard(page.getByLabel("Department"), "CS", "CS");
-  await page.getByLabel("Course number").fill("3251");
+  await page.getByLabel("Course", { exact: true }).fill("CS 3251");
   await page.getByLabel("What are you studying?").fill(topic);
   await chooseByKeyboard(page.getByLabel("Place"), "Feath", "ChIJ-FAKE-featheringill-hall");
   await page.getByLabel("Starts").fill(campusTime(2));

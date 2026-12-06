@@ -33,7 +33,7 @@ import StudyRequests from "@/components/StudyRequests";
 import { BUTTON_PRIMARY, PAGE_LEAD, PAGE_TITLE } from "@/components/ui/styles";
 import { markSessionsSeen } from "@/lib/course-notifications";
 import { COURSE_PARAM, parseCourseParam } from "@/lib/session-course";
-import { listDepartments, listSessionCourses, listSessions } from "@/lib/sessions";
+import { listSessionCourses, listSessions } from "@/lib/sessions";
 import { listStudyRequests } from "@/lib/study-requests";
 
 export const metadata: Metadata = {
@@ -71,10 +71,9 @@ export default async function SessionsPage({ searchParams }: SessionsPageProps) 
   // With a course filter the list holds one course, so the chips need the
   // full set of courses separately (listSessionCourses); without one they
   // come from the list itself.
-  const [sessions, requests, departments, courses] = await Promise.all([
+  const [sessions, requests, courses] = await Promise.all([
     listSessions(course ? { course } : {}),
     listStudyRequests(),
-    listDepartments(),
     course ? listSessionCourses() : undefined,
     // N1/US-17: opening this page "catches up" the new-in-your-courses badge
     // too -- browsing the open list already shows what is new. A signed-out
@@ -103,7 +102,7 @@ export default async function SessionsPage({ searchParams }: SessionsPageProps) 
       <SessionBrowser sessions={sessions} now={now} courseFilter={course} courses={courses} />
       {/* Below the list on purpose: a student who found their session never
           needs this, and one who did not has just read "no sessions match". */}
-      <StudyRequests requests={requests} departments={departments} />
+      <StudyRequests requests={requests} />
     </main>
   );
 }

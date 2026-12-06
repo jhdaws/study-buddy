@@ -311,19 +311,41 @@ describe("A01 IDOR: another signed-in student cannot act on someone else's rows"
     expect(rows).toEqual([{ host_id: alice, topic: "IDOR review" }]);
   });
 
-  it("cannot add a department or course in someone else's name", async () => {
-    const department = await as(mallory, () =>
-      attempt("insert into public.departments (code, created_by) values ('IDORX', $1)", [alice]),
+  it("cannot add a course in someone else's name, though it can in its own", async () => {
+    // The control: the same insert in Mallory's own name succeeds, so the
+    // refusal below is the created_by check, not a missing grant.
+    const own = await as(mallory, () =>
+      attempt(
+        "insert into public.courses (department_code, number, created_by) values ('CS', '9998', $1)",
+        [mallory],
+      ),
     );
-    expect(department.error?.code).toBe("42501");
+    expect(own.error).toBeUndefined();
 
-    const course = await as(mallory, () =>
+    const forged = await as(mallory, () =>
       attempt(
         "insert into public.courses (department_code, number, created_by) values ('CS', '9999', $1)",
         [alice],
       ),
     );
-    expect(course.error?.code).toBe("42501");
+    expect(forged.error?.code).toBe("42501");
+  });
+
+  it("cannot add a department at all, in anyone's name (#115)", async () => {
+    // Since #115 the department list is closed: insert is revoked from
+    // authenticated, so this is refused before ownership is even checked.
+    // That is a stronger guarantee than the IDOR one, and the test says so
+    // rather than claiming to check created_by.
+    for (const owner of [mallory, alice]) {
+      const department = await as(mallory, () =>
+        attempt("insert into public.departments (code, created_by) values ('IDORX', $1)", [owner]),
+      );
+      expect(department.error?.code).toBe("42501");
+    }
+    const { rows } = await db.query(
+      "select has_table_privilege('authenticated', 'public.departments', 'INSERT') as can_insert",
+    );
+    expect(rows).toEqual([{ can_insert: false }]);
   });
 });
 

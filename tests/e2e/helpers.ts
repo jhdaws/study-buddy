@@ -108,6 +108,29 @@ export async function chooseByKeyboard(select: Locator, text: string, value: str
   await expect(select).toHaveValue(value);
 }
 
+/**
+ * Pick a course from the course box (#115) the way a keyboard user does:
+ * type, wait for the suggestion, arrow down to it, Enter. Checks the box
+ * then holds the picked course's full text, title included.
+ */
+export async function chooseCourse(box: Locator, text: string, picked: string): Promise<void> {
+  await box.fill("");
+  await box.focus();
+  await box.page().keyboard.type(text, { delay: 30 });
+  const listbox = box.page().getByRole("listbox", { name: "Courses" });
+  // The option's name ends with how many sessions used it ("2 sessions").
+  const escaped = picked.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const option = listbox.getByRole("option", { name: new RegExp(`^${escaped}( \\d+ sessions?)?$`) });
+  await expect(option).toBeVisible();
+  // Arrow down until the wanted option is the active one, then Enter.
+  for (let i = 0; i < 8; i += 1) {
+    await box.press("ArrowDown");
+    if ((await box.getAttribute("aria-activedescendant")) === (await option.getAttribute("id"))) break;
+  }
+  await box.press("Enter");
+  await expect(box).toHaveValue(picked);
+}
+
 /** A `datetime-local` value in campus time, `hoursFromNow` hours from now. */
 export function campusTime(hoursFromNow: number): string {
   const parts = Object.fromEntries(

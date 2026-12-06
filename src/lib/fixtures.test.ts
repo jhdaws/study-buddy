@@ -11,8 +11,6 @@ import {
   FIXTURE_PROFILES,
   FIXTURE_ROSTERS,
   FIXTURE_USER,
-  fixtureCourseSuggestions,
-  fixtureDepartments,
   fixtureSessionList,
   fixtureSessions,
 } from "./fixtures";
@@ -171,51 +169,3 @@ describe("fixtureSessionList() -- listSessions()'s stub body", () => {
   });
 });
 
-describe("fixtureDepartments() -- listDepartments()'s stub body", () => {
-  it("returns every fixture department, ordered by code", () => {
-    const codes = fixtureDepartments().map((row) => row.code);
-    expect(codes).toEqual(FIXTURE_DEPARTMENTS.map((row) => row.code).sort());
-  });
-});
-
-describe("fixtureCourseSuggestions() -- searchCourses()'s stub body", () => {
-  it("matches a number prefix within the department only", () => {
-    expect(fixtureCourseSuggestions("CS", "32", 8).map((row) => row.number)).toEqual(["3251"]);
-    expect(fixtureCourseSuggestions("MATH", "32", 8)).toEqual([]);
-  });
-
-  it("keeps the letter suffix distinct", () => {
-    expect(fixtureCourseSuggestions("CHEM", "1601", 8).map((row) => row.number).sort()).toEqual([
-      "1601",
-      "1601L",
-    ]);
-  });
-
-  it("matches words in the title too", () => {
-    expect(fixtureCourseSuggestions("CHEM", "laboratory", 8).map((row) => row.number)).toEqual([
-      "1601L",
-    ]);
-  });
-
-  it("orders by how many sessions used each course, then by number", () => {
-    const suggestions = fixtureCourseSuggestions("CS", "", 8);
-    const counts = suggestions.map((row) => row.sessionCount);
-    expect(counts).toEqual([...counts].sort((a, b) => b - a));
-    // CS 2201 has no fixture sessions; 3251 and 4278 have one each.
-    expect(suggestions.map((row) => row.number)).toEqual(["3251", "4278", "2201"]);
-  });
-
-  it("counts ended and cancelled sessions as use", () => {
-    const [econ] = fixtureCourseSuggestions("ECON", "1010", 8);
-    expect(econ.sessionCount).toBe(1);
-  });
-
-  it("returns nothing for an unknown department, and respects the limit", () => {
-    expect(fixtureCourseSuggestions("NOPE", "", 8)).toEqual([]);
-    expect(fixtureCourseSuggestions("CS", "", 2)).toHaveLength(2);
-  });
-
-  it("trims and uppercases, but does not otherwise normalise (S2's job)", () => {
-    expect(fixtureCourseSuggestions(" cs ", " 3251 ", 8)).toHaveLength(1);
-  });
-});

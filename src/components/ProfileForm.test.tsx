@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { saveProfile, type ProfileState } from "@/app/profile/actions";
 import { fetchCourseSuggestions } from "@/lib/course-search";
-import { fixtureDepartments } from "@/lib/fixtures";
 
 import ProfileForm, { type ProfileFormProps } from "./ProfileForm";
 
@@ -24,7 +23,7 @@ const SAVED: ProfileFormProps["profile"] = {
 };
 
 function renderForm(overrides: Partial<ProfileFormProps> = {}) {
-  render(<ProfileForm departments={fixtureDepartments()} profile={SAVED} {...overrides} />);
+  render(<ProfileForm profile={SAVED} {...overrides} />);
 }
 
 const form = () => document.querySelector("form")!;
@@ -41,15 +40,10 @@ async function click(name: string) {
   });
 }
 
-function chooseDepartment(code: string) {
-  const select = screen.getByLabelText("Department");
-  // input then change, as a browser fires them (BUG-15).
-  fireEvent.input(select, { target: { value: code } });
-  fireEvent.change(select, { target: { value: code } });
-}
+const COURSE = "Add a course";
 
-function typeCourseNumber(value: string) {
-  fireEvent.change(field("Course number"), { target: { value } });
+function typeCourse(value: string) {
+  fireEvent.change(field(COURSE), { target: { value } });
 }
 
 beforeEach(() => {
@@ -89,39 +83,58 @@ describe("<ProfileForm>", () => {
     ]);
   });
 
-  it("adds a course from the department and number, and empties the number", async () => {
+  it("adds a typed course from the course box, and empties the box", async () => {
     renderForm();
-    chooseDepartment("MATH");
-    typeCourseNumber("2300 ");
+    typeCourse("math 2300 ");
     await click("Add course");
 
     expect(listed()).toEqual(["CS 3251", "MATH 2300"]);
     expect(submitted().getAll("courses")).toEqual(["CS 3251", "MATH 2300"]);
-    expect(field("Course number").value).toBe("");
+    expect(field(COURSE).value).toBe("");
+  });
+
+  it("adds a course the moment it is picked from the suggestions", async () => {
+    vi.mocked(fetchCourseSuggestions).mockResolvedValue([
+      { id: "m", departmentCode: "MATH", number: "2300", title: "Multivariable Calculus", sessionCount: 0 },
+    ]);
+    renderForm();
+    typeCourse("math 23");
+    const option = await screen.findByRole("option", { name: /MATH 2300/ });
+    await act(async () => {
+      fireEvent.click(option);
+    });
+
+    expect(listed()).toEqual(["CS 3251", "MATH 2300"]);
+    expect(field(COURSE).value).toBe("");
+  });
+
+  it("has no department picker and no way to add a department (#115)", () => {
+    renderForm();
+    expect(screen.queryByLabelText("Department")).toBeNull();
+    expect(screen.queryByText(/add a department/i)).toBeNull();
   });
 
   it("does not list the same course twice", async () => {
     renderForm();
-    chooseDepartment("CS");
-    typeCourseNumber("3251");
+    typeCourse("CS 3251 · Intermediate Software Design");
     await click("Add course");
     expect(listed()).toEqual(["CS 3251"]);
   });
 
   it.each([
-    ["no department", "", "3251", "Choose the course's department first."],
-    ["a malformed number", "CS", "32", "Enter a 4-digit course number, like 3251 or 2100W."],
-  ])("explains %s instead of adding it", async (_label, department, number, message) => {
+    ["no department", "3251"],
+    ["a malformed number", "CS 32"],
+    ["nothing at all", ""],
+  ])("explains %s instead of adding it", async (_label, text) => {
     renderForm();
-    if (department) chooseDepartment(department);
-    typeCourseNumber(number);
+    typeCourse(text);
     await click("Add course");
 
     expect(listed()).toEqual(["CS 3251"]);
-    const input = field("Course number");
+    const input = field(COURSE);
     expect(input.getAttribute("aria-invalid")).toBe("true");
     expect(document.getElementById(input.getAttribute("aria-describedby")!)?.textContent).toBe(
-      message,
+      "Choose a course from the list, or type one like CS 3251.",
     );
   });
 
@@ -178,35 +191,31 @@ describe("<ProfileForm>", () => {
       courses: ["CS 3251", "MATH 2300"],
     });
     renderForm();
-    chooseDepartment("MATH");
-    typeCourseNumber("2300");
+    typeCourse("MATH 2300");
     await click("Save profile");
 
     expect(saveMock).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("status").textContent).toBe("Profile saved.");
     expect(listed()).toEqual(["CS 3251", "MATH 2300"]);
     // The add row was saved along with the rest, so it is emptied.
-    expect(field("Course number").value).toBe("");
-    expect((screen.getByLabelText("Department") as HTMLSelectElement).value).toBe("");
+    expect(field(COURSE).value).toBe("");
     expect((screen.getByLabelText("Year") as HTMLSelectElement).value).toBe("senior");
   });
 
   it("submits a course typed but never added, along with the list", async () => {
     saveMock.mockResolvedValue({ formError: "nope" });
     renderForm();
-    chooseDepartment("PHYS");
-    typeCourseNumber("1601L");
+    typeCourse("PHYS 1601L");
     await click("Save profile");
 
     const data = saveMock.mock.calls[0][1];
-    expect(data.get("courseDepartment")).toBe("PHYS");
-    expect(data.get("courseNumber")).toBe("1601L");
+    expect(data.get("course")).toBe("PHYS 1601L");
     expect(data.getAll("courses")).toEqual(["CS 3251"]);
   });
 
   it("is mobile first: 44px controls and text-base inputs (ADR 0004)", () => {
     renderForm();
-    for (const label of ["Major (optional)", "Minor (optional)", "Year", "Department", "Course number"]) {
+    for (const label of ["Major (optional)", "Minor (optional)", "Year", COURSE]) {
       const control = screen.getByLabelText(label);
       expect(control.className, label).toContain("text-base");
       expect(control.className, label).toContain("min-h-11");

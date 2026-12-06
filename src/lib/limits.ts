@@ -51,10 +51,10 @@ export const ROOM_MAX_LENGTH = 50;
 export const DEPARTMENT_CODE_MAX_LENGTH = 10;
 
 /**
- * SEC-03: how many new departments -- and, counted separately, how many new
- * courses -- one student may add, per rolling hour and per rolling day. A
- * sanity limit against scripted junk in the shared picker, far above normal
- * use. THE DATABASE IS THE ENFORCEMENT: a trigger in
+ * SEC-03: how many new courses one student may add, per rolling hour and
+ * per rolling day. A sanity limit against scripted junk in the shared course
+ * search, far above normal use. (It counted departments too until #115 closed
+ * the department list: students cannot add one at all now, ADR 0013.) THE DATABASE IS THE ENFORCEMENT: a trigger in
  * *_catalogue_insert_limit.sql, which a direct PostgREST insert cannot skip.
  * These copies only word the error message (errors.ts) and size the tests.
  * Change one, change the other.

@@ -22,7 +22,7 @@
  * MIN_QUERY_LENGTH characters, SEARCH_DEBOUNCE_MS of quiet first. Each
  * keystroke cancels the previous search, waiting or on the wire, so a slow
  * answer for "fe" never overwrites the one for "feath". As in
- * CourseNumberInput, searches start from event handlers, not an effect.
+ * CourseBox, searches start from event handlers, not an effect.
  *
  * BUG-15 does not apply here, but for a different reason than the selects:
  * this is a text input, and React's onChange on a text input already fires
@@ -32,7 +32,7 @@
  * types in later fields, and checks the pick stays.
  *
  * Accessibility: the WAI-ARIA combobox pattern with a listbox popup, as in
- * CourseNumberInput -- focus stays in the input, arrows and Enter pick, a
+ * CourseBox -- focus stays in the input, arrows and Enter pick, a
  * tap picks, Escape closes, and a polite live region reads the count. The
  * clear button and every option are at least 44px (ADR 0004).
  *

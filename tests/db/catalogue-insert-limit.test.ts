@@ -8,13 +8,16 @@ import { createUser, signInAs } from "./auth-fixtures";
 import { connect } from "./connection";
 
 /**
- * SEC-03 (threat model T5) -- the per-student cap on new departments and
- * courses (supabase/migrations/*_catalogue_insert_limit.sql).
+ * SEC-03 (threat model T5) -- the per-student cap on new catalogue rows
+ * (supabase/migrations/*_catalogue_insert_limit.sql).
  *
- * Every insert here is what a direct `POST /rest/v1/departments` does: the
- * signed-in student's own INSERT, through S2's policy. Rows commit (other
- * files share this database), so every department code is random and every
- * test uses fresh students, whose counts start at zero.
+ * Since #115 (*_s9_closed_departments.sql) students cannot add departments
+ * at all, so the cap that matters is the one on COURSES. Each course insert
+ * here is what a direct `POST /rest/v1/courses` does: the signed-in
+ * student's own INSERT, through S2's policy. Rows commit (other files share
+ * this database), so every test gets its own department -- inserted as the
+ * database owner, the way a catalogue migration would -- and fresh students,
+ * whose counts start at zero.
  */
 
 const open: Client[] = [];
@@ -29,9 +32,21 @@ afterEach(async () => {
   await Promise.all(open.splice(0).map((client) => client.end()));
 });
 
-/** A department code no earlier run has used: Q + 7 hex digits, uppercased. */
-function newCode(): string {
-  return `Q${randomUUID().replaceAll("-", "").slice(0, 7).toUpperCase()}`;
+/**
+ * A department no earlier run has used (Q + 7 hex digits), added as the
+ * owner. Attributed to a throwaway student, like one invented before #115:
+ * tests/db/seed.test.ts holds every department WITHOUT a creator to be
+ * exactly the seeded set.
+ */
+async function newDepartment(): Promise<string> {
+  const code = `Q${randomUUID().replaceAll("-", "").slice(0, 7).toUpperCase()}`;
+  const admin = await connection();
+  const owner = await createUser(admin, { displayName: "Old Department Owner" });
+  await admin.query("insert into public.departments (code, created_by) values ($1, $2)", [
+    code,
+    owner,
+  ]);
+  return code;
 }
 
 /** A new student, and a connection signed in as them. */
@@ -42,13 +57,6 @@ async function student(): Promise<{ id: string; db: Client }> {
   return { id, db };
 }
 
-function addDepartment(db: Client, createdBy: string, code = newCode()) {
-  return db.query("insert into public.departments (code, created_by) values ($1, $2)", [
-    code,
-    createdBy,
-  ]);
-}
-
 function addCourse(db: Client, createdBy: string, departmentCode: string, number: string) {
   return db.query(
     "insert into public.courses (department_code, number, created_by) values ($1, $2, $3)",
@@ -56,15 +64,23 @@ function addCourse(db: Client, createdBy: string, departmentCode: string, number
   );
 }
 
-async function addDepartments(db: Client, createdBy: string, count: number): Promise<void> {
-  for (let i = 0; i < count; i++) await addDepartment(db, createdBy);
+async function addCourses(
+  db: Client,
+  createdBy: string,
+  departmentCode: string,
+  count: number,
+  first = 1000,
+): Promise<void> {
+  for (let i = 0; i < count; i++) {
+    await addCourse(db, createdBy, departmentCode, String(first + i));
+  }
 }
 
-/** Moves every department `createdBy` added back in time, as an admin. */
-async function backdateDepartments(createdBy: string, interval: string): Promise<void> {
+/** Moves every course `createdBy` added back in time, as an admin. */
+async function backdateCourses(createdBy: string, interval: string): Promise<void> {
   const admin = await connection();
   await admin.query(
-    "update public.departments set created_at = now() - $2::interval where created_by = $1",
+    "update public.courses set created_at = now() - $2::interval where created_by = $1",
     [createdBy, interval],
   );
 }
@@ -85,93 +101,96 @@ async function refusal(promise: Promise<unknown>): Promise<DatabaseError> {
   return error as DatabaseError;
 }
 
-async function departmentCount(createdBy: string): Promise<number> {
+async function courseCount(createdBy: string): Promise<number> {
   const admin = await connection();
   const { rows } = await admin.query<{ n: number }>(
-    "select count(*)::int as n from public.departments where created_by = $1",
+    "select count(*)::int as n from public.courses where created_by = $1",
     [createdBy],
   );
   return rows[0].n;
 }
 
 describe("catalogue insert limit: per hour (SEC-03)", () => {
-  it(`allows ${CATALOGUE_INSERTS_PER_HOUR} new departments an hour and refuses the next with catalogue_limit_reached`, async () => {
+  it(`allows ${CATALOGUE_INSERTS_PER_HOUR} new courses an hour and refuses the next with catalogue_limit_reached`, async () => {
     const { id, db } = await student();
-    await addDepartments(db, id, CATALOGUE_INSERTS_PER_HOUR);
+    const department = await newDepartment();
+    await addCourses(db, id, department, CATALOGUE_INSERTS_PER_HOUR);
 
-    const error = await refusal(addDepartment(db, id));
-    expect(error.message).toBe("catalogue_limit_reached");
-    expect(error.code).toBe("PT429"); // PostgREST answers HTTP 429
-    expect(await departmentCount(id)).toBe(CATALOGUE_INSERTS_PER_HOUR);
-  });
-
-  it("counts courses separately from departments, with the same cap", async () => {
-    const { id, db } = await student();
-    const department = newCode();
-    await addDepartment(db, id, department);
-
-    for (let i = 0; i < CATALOGUE_INSERTS_PER_HOUR; i++) {
-      await addCourse(db, id, department, String(1000 + i));
-    }
     const error = await refusal(addCourse(db, id, department, "1999"));
     expect(error.message).toBe("catalogue_limit_reached");
+    expect(error.code).toBe("PT429"); // PostgREST answers HTTP 429
+    expect(await courseCount(id)).toBe(CATALOGUE_INSERTS_PER_HOUR);
+  });
 
-    // The course cap says nothing about departments: this student has added one.
-    await addDepartment(db, id);
+  it("refuses a student's department insert outright: there is no grant to count (#115)", async () => {
+    const { id, db } = await student();
+    const error = await refusal(
+      db.query("insert into public.departments (code, created_by) values ($1, $2)", [
+        `Q${randomUUID().replaceAll("-", "").slice(0, 7).toUpperCase()}`,
+        id,
+      ]),
+    );
+    expect(error.code).toBe("42501");
   });
 
   it("counts each student separately", async () => {
+    const department = await newDepartment();
     const first = await student();
-    await addDepartments(first.db, first.id, CATALOGUE_INSERTS_PER_HOUR);
-    await refusal(addDepartment(first.db, first.id));
+    await addCourses(first.db, first.id, department, CATALOGUE_INSERTS_PER_HOUR);
+    await refusal(addCourse(first.db, first.id, department, "1999"));
 
     const second = await student();
-    await expect(addDepartment(second.db, second.id)).resolves.toMatchObject({ rowCount: 1 });
+    await expect(addCourse(second.db, second.id, department, "1998")).resolves.toMatchObject({
+      rowCount: 1,
+    });
   });
 
   it("does not count rows older than the hour", async () => {
     const { id, db } = await student();
-    await addDepartments(db, id, CATALOGUE_INSERTS_PER_HOUR);
-    await backdateDepartments(id, "61 minutes");
+    const department = await newDepartment();
+    await addCourses(db, id, department, CATALOGUE_INSERTS_PER_HOUR);
+    await backdateCourses(id, "61 minutes");
 
-    await expect(addDepartment(db, id)).resolves.toMatchObject({ rowCount: 1 });
+    await expect(addCourse(db, id, department, "1999")).resolves.toMatchObject({ rowCount: 1 });
   });
 
   it("ignores a created_at the student sends: a row cannot be backdated out of the window", async () => {
     const { id, db } = await student();
+    const department = await newDepartment();
     for (let i = 0; i < CATALOGUE_INSERTS_PER_HOUR; i++) {
       await db.query(
-        "insert into public.departments (code, created_by, created_at) values ($1, $2, '2000-01-01')",
-        [newCode(), id],
+        "insert into public.courses (department_code, number, created_by, created_at) values ($1, $2, $3, '2000-01-01')",
+        [department, String(1000 + i), id],
       );
     }
 
-    const error = await refusal(addDepartment(db, id));
+    const error = await refusal(addCourse(db, id, department, "1999"));
     expect(error.message).toBe("catalogue_limit_reached");
   });
 });
 
 describe("catalogue insert limit: per day (SEC-03)", () => {
-  it(`refuses department ${CATALOGUE_INSERTS_PER_DAY + 1} within a day, even spread over hours, and forgets rows a day old`, async () => {
+  it(`refuses course ${CATALOGUE_INSERTS_PER_DAY + 1} within a day, even spread over hours, and forgets rows a day old`, async () => {
     const { id, db } = await student();
+    const department = await newDepartment();
     // Three hours' worth, each moved out of the hourly window in turn.
     for (let added = 0; added < CATALOGUE_INSERTS_PER_DAY; added += CATALOGUE_INSERTS_PER_HOUR) {
-      await addDepartments(db, id, CATALOGUE_INSERTS_PER_HOUR);
-      await backdateDepartments(id, "2 hours");
+      await addCourses(db, id, department, CATALOGUE_INSERTS_PER_HOUR, 1000 + added);
+      await backdateCourses(id, "2 hours");
     }
 
-    const error = await refusal(addDepartment(db, id));
+    const error = await refusal(addCourse(db, id, department, "1999"));
     expect(error.message).toBe("catalogue_limit_reached");
 
-    await backdateDepartments(id, "25 hours");
-    await expect(addDepartment(db, id)).resolves.toMatchObject({ rowCount: 1 });
+    await backdateCourses(id, "25 hours");
+    await expect(addCourse(db, id, department, "1999")).resolves.toMatchObject({ rowCount: 1 });
   });
 });
 
 describe("catalogue insert limit and get_or_create_course (SEC-03, S2)", () => {
-  it("still creates a new course and department, attributed to the caller", async () => {
+  it("still creates a new course under a catalogue department, attributed to the caller", async () => {
     const { id, db } = await student();
-    const department = newCode();
+    const department = await newDepartment();
 
     const { rows } = await getOrCreateCourse(db, department.toLowerCase(), "2100w");
 
@@ -185,7 +204,7 @@ describe("catalogue insert limit and get_or_create_course (SEC-03, S2)", () => {
 
   it("lets a student at the limit still pick a course that already exists", async () => {
     const { db } = await student();
-    const department = newCode();
+    const department = await newDepartment();
     for (let i = 0; i < CATALOGUE_INSERTS_PER_HOUR; i++) {
       await getOrCreateCourse(db, department, String(2000 + i));
     }
@@ -201,29 +220,19 @@ describe("catalogue insert limit and get_or_create_course (SEC-03, S2)", () => {
     expect(error.message).toBe("catalogue_limit_reached");
   });
 
-  it("rolls back the new department when the course behind it is refused", async () => {
+  it("refuses an unknown department before anything is counted (#115)", async () => {
     const { id, db } = await student();
-    const department = newCode();
-    for (let i = 0; i < CATALOGUE_INSERTS_PER_HOUR; i++) {
-      await getOrCreateCourse(db, department, String(3000 + i));
-    }
-
-    const orphan = newCode();
-    await refusal(getOrCreateCourse(db, orphan, "1000"));
-
-    const admin = await connection();
-    const { rows } = await admin.query("select 1 from public.departments where code = $1", [
-      orphan,
-    ]);
-    expect(rows).toEqual([]);
-    expect(await departmentCount(id)).toBe(1);
+    const error = await refusal(getOrCreateCourse(db, "QNOTREAL", "1000"));
+    expect(error.message).toBe("unknown_department");
+    expect(await courseCount(id)).toBe(0);
   });
 });
 
 describe("catalogue insert limit under concurrency (SEC-03)", () => {
   it("lets only one of two simultaneous inserts take the last slot", async () => {
     const { id, db: a } = await student();
-    await addDepartments(a, id, CATALOGUE_INSERTS_PER_HOUR - 1);
+    const department = await newDepartment();
+    await addCourses(a, id, department, CATALOGUE_INSERTS_PER_HOUR - 1);
 
     const b = await connection();
     await signInAs(b, id);
@@ -231,11 +240,11 @@ describe("catalogue insert limit under concurrency (SEC-03)", () => {
 
     // A takes the last slot and holds its transaction open...
     await a.query("begin");
-    await addDepartment(a, id);
+    await addCourse(a, id, department, "1998");
 
     // ...while B tries for one more. B must wait for A, not count without it.
     await b.query("begin");
-    const bInsert = addDepartment(b, id).then(
+    const bInsert = addCourse(b, id, department, "1999").then(
       () => null,
       (reason: DatabaseError) => reason,
     );
@@ -260,6 +269,6 @@ describe("catalogue insert limit under concurrency (SEC-03)", () => {
     await b.query("rollback");
 
     expect(error?.message).toBe("catalogue_limit_reached");
-    expect(await departmentCount(id)).toBe(CATALOGUE_INSERTS_PER_HOUR);
+    expect(await courseCount(id)).toBe(CATALOGUE_INSERTS_PER_HOUR);
   });
 });

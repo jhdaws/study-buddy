@@ -1,6 +1,7 @@
 # ADR 0008 — Sprint 2 schema decisions
 
 **Status:** Accepted · **Date:** 2026-09-29
+**Amended by [ADR 0013](./0013-closed-departments.md)** (#115): rule 8 now applies to courses only. Departments are the Vanderbilt catalogue, a closed list the database enforces.
 **Supersedes:** the curated campus-building layer of
 [ADR 0007](./0007-map-provider.md), and its advice to restrict the server Maps
 key by IP; the closed department list of [ADR 0006](./0006-course-model.md)

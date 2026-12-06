@@ -70,11 +70,12 @@ describe("profileSchema: current courses", () => {
   });
 
   it.each([
-    ["no department", "3251", "Choose a department for 3251."],
-    ["a blank entry", "  ", "Choose a department for each course."],
-    ["a too-long department", "ABCDEFGHIJK 3251", "Choose a department"],
-    ["a short number", "CS 32", "isn't a course number"],
-    ["a number with two letters", "CS 3251WL", "isn't a course number"],
+    ["no department", "3251", "Add the department to 3251, like CS 3251."],
+    ["a blank entry", "  ", "Type each course like CS 3251"],
+    ["a too-long department", "ABCDEFGHIJK 3251", "“ABCDEFGHIJK 3251” isn't a course."],
+    ["a short number", "CS 32", "“CS 32” isn't a course."],
+    ["a number with two letters", "CS 3251WL", "isn't a course"],
+    ["a department with no number", "CS", "“CS” isn't a course."],
   ])("refuses %s", (_label, course, message) => {
     const result = parse({ courses: [course] });
     expect(result.success).toBe(false);

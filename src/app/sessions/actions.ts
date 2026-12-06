@@ -36,6 +36,7 @@ import {
   formValues,
   invalidFormState,
   studyRequestSchema,
+  withCourseText,
   type ChatMessageField,
   type CreateSessionField,
   type EditSessionField,
@@ -66,7 +67,7 @@ export async function createSession(
 ): Promise<CreateSessionState> {
   const user = await requireUser();
 
-  const parsed = createSessionSchema().safeParse(Object.fromEntries(formData));
+  const parsed = createSessionSchema().safeParse(withCourseText(Object.fromEntries(formData)));
   if (!parsed.success) {
     return invalidFormState(parsed.error, formData);
   }
@@ -192,7 +193,7 @@ export async function editSession(
   }
 
   const parsed = editSessionSchema(new Date(session.startsAt)).safeParse(
-    Object.fromEntries(formData),
+    withCourseText(Object.fromEntries(formData)),
   );
   if (!parsed.success) {
     return invalidFormState(parsed.error, formData);
@@ -498,7 +499,7 @@ export async function requestSession(
 ): Promise<StudyRequestState> {
   const user = await requireUser();
 
-  const parsed = studyRequestSchema.safeParse(Object.fromEntries(formData));
+  const parsed = studyRequestSchema.safeParse(withCourseText(Object.fromEntries(formData)));
   if (!parsed.success) {
     return invalidFormState(parsed.error, formData);
   }
