@@ -476,3 +476,181 @@ describe("<SessionBrowser> course filter (US-06)", () => {
     expect(screen.getByRole("button", { name: "Show all courses" })).toBeTruthy();
   });
 });
+
+describe("<SessionBrowser> near me (US-12)", () => {
+  // Featheringill is the student; Library is ~110 m away, Stadium is miles away.
+  const ME = { latitude: 36.1445, longitude: -86.8035 };
+  const stadium = session({
+    id: "stadium",
+    topic: "Stadium session",
+    locationLabel: "Stadium",
+    lat: 36.1945,
+    lng: -86.8035,
+    startsAt: "2026-10-01T17:00:00.000Z",
+    endsAt: "2026-10-01T18:00:00.000Z",
+  });
+  const library = session({
+    id: "library",
+    topic: "Library session",
+    locationLabel: "Library",
+    lat: 36.1455,
+    lng: -86.8035,
+    startsAt: "2026-10-02T17:00:00.000Z",
+    endsAt: "2026-10-02T18:00:00.000Z",
+  });
+  const noPlace = session({
+    id: "noplace",
+    topic: "Nowhere session",
+    locationLabel: "Nowhere",
+    lat: Number.NaN,
+    lng: Number.NaN,
+    startsAt: "2026-10-01T16:00:00.000Z",
+    endsAt: "2026-10-01T17:00:00.000Z",
+  });
+  // Soonest first, as the page hands them over: the far one is soonest.
+  const list = [noPlace, stadium, library];
+
+  const getCurrentPosition = vi.fn();
+  function stubGeolocation() {
+    vi.stubGlobal("navigator", { ...navigator, geolocation: { getCurrentPosition } });
+  }
+  function grant() {
+    getCurrentPosition.mockImplementation((ok: PositionCallback) =>
+      ok({ coords: ME } as GeolocationPosition),
+    );
+  }
+  function refuse(code: number) {
+    getCurrentPosition.mockImplementation((_ok: PositionCallback, fail: PositionErrorCallback) =>
+      fail({ code } as GeolocationPositionError),
+    );
+  }
+  const chip = () => screen.getByRole("button", { name: /near me|finding you/i });
+  const topics = () =>
+    screen.queryAllByRole("article").map((card) => within(card).getByText(/ session$/).textContent);
+
+  beforeEach(() => {
+    getCurrentPosition.mockReset();
+    stubGeolocation();
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("does not ask for the location until the chip is tapped", () => {
+    render(<SessionBrowser sessions={list} now={now} />);
+    expect(getCurrentPosition).not.toHaveBeenCalled();
+    expect(chip().getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByText("Your location stays on your device.")).toBeTruthy();
+  });
+
+  it("sorts nearest first with a distance on each card, unknown places last", () => {
+    grant();
+    render(<SessionBrowser sessions={list} now={now} />);
+    // Day order before the tap: Today group (Nowhere, Stadium), then Tomorrow.
+    expect(topics()).toEqual(["Nowhere session", "Stadium session", "Library session"]);
+
+    fireEvent.click(chip());
+
+    expect(getCurrentPosition).toHaveBeenCalledTimes(1);
+    expect(chip().getAttribute("aria-pressed")).toBe("true");
+    expect(topics()).toEqual(["Library session", "Stadium session", "Nowhere session"]);
+    const [first, second, third] = screen.getAllByRole("article");
+    expect(plain(first.textContent)).toContain("110 m away");
+    expect(plain(second.textContent)).toMatch(/\d+\.\d mi away/);
+    expect(plain(third.textContent)).not.toContain("away");
+    expect(screen.getByRole("heading", { name: /nearest first/i })).toBeTruthy();
+  });
+
+  it("goes back to the day order when tapped again", () => {
+    grant();
+    render(<SessionBrowser sessions={list} now={now} />);
+    fireEvent.click(chip());
+    fireEvent.click(chip());
+
+    expect(chip().getAttribute("aria-pressed")).toBe("false");
+    expect(topics()).toEqual(["Nowhere session", "Stadium session", "Library session"]);
+    expect(screen.queryByText(/ away/)).toBeNull();
+    expect(getCurrentPosition).toHaveBeenCalledTimes(1);
+  });
+
+  it("combines with the search box", () => {
+    grant();
+    render(<SessionBrowser sessions={list} now={now} />);
+    fireEvent.click(chip());
+    fireEvent.change(screen.getByRole("searchbox", { name: /search sessions/i }), {
+      target: { value: "stadium" },
+    });
+    expect(topics()).toEqual(["Stadium session"]);
+  });
+
+  it("combines with the other filters", () => {
+    grant();
+    const fullLibrary = { ...library, capacity: 2, attendeeCount: 2, seatsLeft: 0 };
+    render(<SessionBrowser sessions={[stadium, fullLibrary]} now={now} />);
+    fireEvent.click(chip());
+    expect(topics()).toEqual(["Library session", "Stadium session"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Has seats" }));
+    expect(topics()).toEqual(["Stadium session"]);
+  });
+
+  it.each([
+    [1, /blocked for this site/i],
+    [2, /couldn't work out where you are/i],
+    [3, /took too long/i],
+  ])("says so and leaves the list alone when the browser fails with code %i", (code, message) => {
+    refuse(code);
+    render(<SessionBrowser sessions={list} now={now} />);
+    fireEvent.click(chip());
+
+    expect(screen.getByRole("alert").textContent).toMatch(message);
+    expect(chip().getAttribute("aria-pressed")).toBe("false");
+    expect(topics()).toEqual(["Nowhere session", "Stadium session", "Library session"]);
+  });
+
+  it("can be tried again after a failure", () => {
+    refuse(1);
+    render(<SessionBrowser sessions={list} now={now} />);
+    fireEvent.click(chip());
+    expect(screen.getByRole("alert")).toBeTruthy();
+
+    grant();
+    fireEvent.click(chip());
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(topics()[0]).toBe("Library session");
+  });
+
+  it("says so when the browser has no geolocation, without asking", () => {
+    vi.stubGlobal("navigator", { ...navigator, geolocation: undefined });
+    render(<SessionBrowser sessions={list} now={now} />);
+    fireEvent.click(chip());
+
+    expect(screen.getByRole("alert").textContent).toMatch(/can't share your location/i);
+    expect(topics()).toEqual(["Nowhere session", "Stadium session", "Library session"]);
+  });
+
+  it("shows a busy chip while waiting, and ignores a second tap", () => {
+    getCurrentPosition.mockImplementation(() => {}); // never answers
+    render(<SessionBrowser sessions={list} now={now} />);
+    fireEvent.click(chip());
+
+    expect(screen.getByRole("status").textContent).toMatch(/finding your location/i);
+    expect(chip().getAttribute("aria-busy")).toBe("true");
+    fireEvent.click(chip());
+    expect(getCurrentPosition).toHaveBeenCalledTimes(1);
+    expect(topics()).toEqual(["Nowhere session", "Stadium session", "Library session"]);
+  });
+
+  it("keeps the position out of the URL and off the network", () => {
+    grant();
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    render(<SessionBrowser sessions={list} now={now} />);
+    fireEvent.click(chip());
+
+    expect(window.location.search).toBe("");
+    expect(router.push).not.toHaveBeenCalled();
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+

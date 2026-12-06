@@ -13,6 +13,14 @@ version is a `v*` tag that `deploy.yml` deployed (`docs/ops/RUNBOOK.md`).
 
 ## [Unreleased]
 
+### Added
+
+- A **Near me** chip on the session list: tap it, allow your browser to share
+  your location, and sessions are listed nearest first with how far each is
+  ("250 m", "0.6 mi"). Tap it again to go back to the day order. It works with
+  search and the other chips, and your location stays on your device: it is
+  never sent to the server or saved (US-12, #160).
+
 ## [1.0.0] - 2026-12-06
 
 The first numbered release, and the one we present on 8 December 2026. It

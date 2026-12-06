@@ -30,6 +30,10 @@
  * course filter that matched nothing is a different empty -- clear the
  * filter, don't pretend the campus has no sessions at all.
  *
+ * "Near me" (US-12) sorts the visible sessions nearest first once the student
+ * taps it and the browser shares a position. The position stays in this
+ * component's state: it is not sent, stored, put in the URL or logged.
+ *
  * The map is <SessionMap>, loaded with next/dynamic (ssr: false) and only
  * when the map view is shown.
  */
@@ -43,7 +47,13 @@ import CourseBox from "@/components/CourseBox";
 import MapUnavailable from "@/components/MapUnavailable";
 import SessionCard from "@/components/SessionCard";
 import Icon from "@/components/ui/Icon";
-import { BUTTON_PRIMARY, BUTTON_SECONDARY, MAP_HEIGHT, PANEL } from "@/components/ui/styles";
+import {
+  BUTTON_PRIMARY,
+  BUTTON_SECONDARY,
+  FIELD_ERROR,
+  MAP_HEIGHT,
+  PANEL,
+} from "@/components/ui/styles";
 import { optionalGoogleMapsBrowserKey } from "@/lib/env";
 import { formatCourseCode } from "@/lib/format";
 import {
@@ -52,6 +62,7 @@ import {
   parseCourseText,
   type CourseFilter,
 } from "@/lib/session-course";
+import { formatDistance, sortByDistance } from "@/lib/session-distance";
 import { sessionView, VIEW_PARAM, type SessionView } from "@/lib/session-map";
 import {
   filterSessions,
@@ -62,6 +73,7 @@ import {
   WHEN_LABELS,
   type SessionFilters,
 } from "@/lib/session-filters";
+import type { LatLng } from "@/lib/geo";
 import type { SessionListItem } from "@/lib/sessions";
 
 export type SessionBrowserProps = {
@@ -82,6 +94,31 @@ export type SessionBrowserProps = {
    */
   courses?: CourseFilter[];
 };
+
+/**
+ * "Near me" (US-12). The position lives only in this component's state: it is
+ * never sent to the server, put in the URL, stored or logged.
+ */
+type NearMe =
+  | { status: "off" }
+  | { status: "locating" }
+  | { status: "on"; origin: LatLng }
+  | { status: "failed"; message: string };
+
+const NEAR_ME_MESSAGES = {
+  denied:
+    "Location is blocked for this site, so we can't sort by distance. Allow it in your browser settings and try again.",
+  unavailable: "Your device couldn't work out where you are. Try again in a moment.",
+  timeout: "Finding your location took too long. Try again.",
+  unsupported: "This browser can't share your location, so we can't sort by distance.",
+};
+
+/** The message for a GeolocationPositionError code (1 denied, 2 unavailable, 3 timeout). */
+function nearMeMessage(code: number): string {
+  if (code === 1) return NEAR_ME_MESSAGES.denied;
+  if (code === 3) return NEAR_ME_MESSAGES.timeout;
+  return NEAR_ME_MESSAGES.unavailable;
+}
 
 const CHIP =
   "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border px-3.5 text-sm font-semibold whitespace-nowrap transition-colors";
@@ -121,6 +158,7 @@ export default function SessionBrowser({
   courses,
 }: SessionBrowserProps) {
   const [filters, setFilters] = useState<SessionFilters>(NO_FILTERS);
+  const [nearMe, setNearMe] = useState<NearMe>({ status: "off" });
   const searchId = useId();
   const courseBoxId = useId();
   const searchParams = useSearchParams();
@@ -128,6 +166,13 @@ export default function SessionBrowser({
   const view = sessionView(searchParams.get(VIEW_PARAM));
   const visible = useMemo(() => filterSessions(sessions, filters, now), [sessions, filters, now]);
   const groups = useMemo(() => groupByDay(visible, now), [visible, now]);
+  // With a position, the list is one nearest-first run instead of day groups
+  // (a day heading would break the distance order). Search and the chips have
+  // already narrowed `visible`, so they combine with the sort.
+  const nearest = useMemo(
+    () => (nearMe.status === "on" ? sortByDistance(visible, nearMe.origin) : null),
+    [visible, nearMe],
+  );
 
   // Courses the student can jump to. Derived from the loaded list, plus the
   // active filter so a course that matched nothing still shows as pressed
@@ -149,6 +194,30 @@ export default function SessionBrowser({
         a.departmentCode.localeCompare(b.departmentCode) || a.number.localeCompare(b.number),
     );
   }, [sessions, courseFilter, courses]);
+
+  // Asks for the position on the tap, once, never on load. A second tap while
+  // it is pending does nothing; a tap while it is on turns it off.
+  const toggleNearMe = () => {
+    if (nearMe.status === "locating") return;
+    if (nearMe.status === "on") {
+      setNearMe({ status: "off" });
+      return;
+    }
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setNearMe({ status: "failed", message: NEAR_ME_MESSAGES.unsupported });
+      return;
+    }
+    setNearMe({ status: "locating" });
+    navigator.geolocation.getCurrentPosition(
+      (position) =>
+        setNearMe({
+          status: "on",
+          origin: { lat: position.coords.latitude, lng: position.coords.longitude },
+        }),
+      (error) => setNearMe({ status: "failed", message: nearMeMessage(error.code) }),
+      { enableHighAccuracy: false, timeout: 10_000, maximumAge: 60_000 },
+    );
+  };
 
   const showView = (next: SessionView) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -294,7 +363,28 @@ export default function SessionBrowser({
           >
             Has seats
           </button>
+          <button
+            type="button"
+            aria-pressed={nearMe.status === "on"}
+            aria-busy={nearMe.status === "locating"}
+            onClick={toggleNearMe}
+            className={nearMe.status === "on" ? CHIP_ON : CHIP_OFF}
+          >
+            <Icon name="pin" className="size-4" />
+            {nearMe.status === "locating" ? "Finding you…" : "Near me"}
+          </button>
         </div>
+        <p className="text-sm text-ink-2">Your location stays on your device.</p>
+        {nearMe.status === "locating" && (
+          <p role="status" className="text-sm text-ink-2">
+            Finding your location…
+          </p>
+        )}
+        {nearMe.status === "failed" && (
+          <p role="alert" className={FIELD_ERROR}>
+            {nearMe.message}
+          </p>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <p aria-live="polite" className="text-sm text-ink-2">
             {courseFilter
@@ -329,6 +419,28 @@ export default function SessionBrowser({
         <NoMatches query={filters.query} onClear={() => setFilters(NO_FILTERS)} />
       ) : view === "map" ? (
         <MapView sessions={visible} now={now} onShowList={() => showView("list")} />
+      ) : nearest ? (
+        <section aria-label="Nearest first">
+          <h2 className="mb-2 flex items-baseline justify-between gap-3 text-[17px] font-bold text-ink">
+            Nearest first
+            <span className="text-sm font-normal text-ink-2">
+              {nearest.length} {nearest.length === 1 ? "session" : "sessions"}
+            </span>
+          </h2>
+          <ul className={`${PANEL} divide-y divide-line`} aria-label="Study sessions, nearest first">
+            {nearest.map(({ session, meters }) => (
+              <li key={session.id}>
+                <SessionCard
+                  session={session}
+                  now={now}
+                  headingLevel="h3"
+                  showDay
+                  distanceLabel={formatDistance(meters)}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : (
         <div className="flex flex-col gap-8">
           {groups.map((group) => (

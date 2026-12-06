@@ -51,7 +51,7 @@ US-18. Since then, in Sprint 5: the message half of US-18 (P5, #156).
 | US-08 | P1 | ✅ | As an attendee, I want to leave a session, so that my seat opens up for someone else. *(S5: the database function and server action exist; no button yet — S6.)* | 4 |
 | US-09 | P1 | ✅ | As a host, I want to edit or cancel my session, so that attendees always see the correct time and place. | 9 |
 | US-11 | P1 | ✅ | As a new user, I want to fill in my academic profile (major, minor, year, current courses), so that others have context before joining. | 6 |
-| US-12 | P1 | ⬜ | As a student searching, I want to filter by building or campus zone. *(Needs rethinking: with no building list there is no zone data — ADR 0008.)* | 7 |
+| US-12 | P1 | 🚧 | As a student searching, I want to see sessions near me, nearest first. *(Reworked from "by building or campus zone": ADR 0008 left no zone data, so it sorts by distance from the student's location. Stretch, #160.)* | 7 |
 | US-10 | P2 | ⬜ | As a student who joined a session, I want a reminder 30 minutes before it starts. | 8 |
 | US-13 | P2 | 🚧 | As a host, I want to remove a disruptive attendee. | 11 |
 | US-14 | P2 | ⬜ | As a student who just finished a session, I want to rate the session and host. | 8 |

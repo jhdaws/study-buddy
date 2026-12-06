@@ -43,6 +43,8 @@ export type SessionCardProps = {
   showDay?: boolean;
   /** The course heading's level: h3 under day headings, h2 on its own. */
   headingLevel?: "h2" | "h3";
+  /** "250 m" or "0.6 mi", from "Near me" (US-12). Nothing is shown when empty. */
+  distanceLabel?: string;
 };
 
 export function SeatsLabel({ seatsLeft }: { seatsLeft: number }) {
@@ -63,6 +65,7 @@ export default function SessionCard({
   now,
   showDay = false,
   headingLevel = "h2",
+  distanceLabel = "",
 }: SessionCardProps) {
   const Heading = headingLevel;
   const full = session.seatsLeft === 0;
@@ -124,6 +127,12 @@ export default function SessionCard({
         <p className="mt-1.5 text-sm text-ink-2">
           {session.locationLabel}
           {session.room && <>, {session.room}</>}
+          {distanceLabel && (
+            <span className="whitespace-nowrap">
+              {" · "}
+              <span className="font-semibold text-ink">{distanceLabel}</span> away
+            </span>
+          )}
         </p>
         <div className="mt-0.5 flex items-center justify-between gap-x-3 text-sm text-ink-2">
           <p className="min-w-0 truncate">
