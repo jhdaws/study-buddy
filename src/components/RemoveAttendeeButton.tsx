@@ -7,7 +7,8 @@
  * map, because each needs its own hook state.
  *
  * No confirmation step, like Leave: the seat frees and the student cannot
- * rejoin this session; the database refuses only self-remove and non-hosts.
+ * rejoin unless the host restores them from the Removed list; the database
+ * refuses only self-remove and non-hosts.
  */
 
 import { useActionState, useEffect } from "react";

@@ -8,6 +8,7 @@ import {
   listMySessions,
   listPastSessions,
   listSessionCourses,
+  listSessionRemovals,
   listSessions,
   PAST_SESSIONS_LIMIT,
   searchCourses,
@@ -50,9 +51,9 @@ function fakeBuilder(result: Result, calls: Recorded) {
   return builder;
 }
 
-const db = vi.hoisted(() => ({ from: vi.fn() }));
+const db = vi.hoisted(() => ({ from: vi.fn(), rpc: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({
-  createClient: async () => ({ from: db.from }),
+  createClient: async () => ({ from: db.from, rpc: db.rpc }),
 }));
 
 let calls: Recorded;
@@ -736,5 +737,45 @@ describe("listSessionCourses (US-06 chips)", () => {
   it("throws rather than returning an empty list when the read fails", async () => {
     respond(null, { message: "boom" });
     await expect(listSessionCourses()).rejects.toThrow("Could not load the session courses");
+  });
+});
+
+// US-13 follow-up: the host's removed list. It is a secondary list, so a
+// failed call must not take the session page down (Jack's review on #195).
+describe("listSessionRemovals", () => {
+  const SESSION = "11111111-1111-4111-8111-111111111111";
+
+  it("asks the host-only function for this session and maps the rows", async () => {
+    db.rpc.mockResolvedValue({
+      data: [{ user_id: "u1", display_name: "Sam", removed_at: "2026-12-03T18:00:00Z" }],
+      error: null,
+    });
+
+    expect(await listSessionRemovals(SESSION)).toEqual([
+      { userId: "u1", displayName: "Sam", removedAt: "2026-12-03T18:00:00Z" },
+    ]);
+    expect(db.rpc).toHaveBeenCalledWith("list_session_removals", { p_session_id: SESSION });
+  });
+
+  it("returns an empty list when the function returns no rows", async () => {
+    db.rpc.mockResolvedValue({ data: null, error: null });
+    expect(await listSessionRemovals(SESSION)).toEqual([]);
+  });
+
+  it("logs and returns an empty list instead of throwing when the call fails", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    db.rpc.mockResolvedValue({
+      data: null,
+      error: { code: "42501", message: 'permission denied for table "session_removals"' },
+    });
+
+    expect(await listSessionRemovals(SESSION)).toEqual([]);
+
+    // The log keeps the code and the event name, not Postgres's own text (V6).
+    const logged = JSON.stringify(consoleError.mock.calls);
+    expect(logged).toContain("list_session_removals_failed");
+    expect(logged).toContain("sqlstate_42501");
+    expect(logged).not.toMatch(/permission denied/);
+    consoleError.mockRestore();
   });
 });

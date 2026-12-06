@@ -11,6 +11,7 @@ import {
   joinSession,
   leaveSession,
   removeAttendee,
+  restoreAttendee,
   requestSession,
   sendMessage,
   withdrawRequest,
@@ -475,6 +476,43 @@ describe("removeAttendee: database refusals", () => {
     expect(state).toEqual({
       error: "You can't remove yourself from the roster — cancel the session instead.",
     });
+  });
+});
+
+describe("restoreAttendee (S11 follow-up, US-13)", () => {
+  it("calls restore_attendee with the session and user ids and revalidates", async () => {
+    server.rpc.mockResolvedValue({ data: null, error: null });
+
+    const state = await restoreAttendee("s1", "u2", {}, new FormData());
+
+    expect(state).toEqual({});
+    expect(server.rpc).toHaveBeenCalledWith("restore_attendee", {
+      p_session_id: "s1",
+      p_user_id: "u2",
+    });
+    expect(cache.revalidatePath).toHaveBeenCalledWith("/sessions/s1");
+    expect(cache.revalidatePath).toHaveBeenCalledWith("/sessions");
+  });
+
+  it("lets requireUser()'s redirect through for a signed-out student, before the RPC", async () => {
+    server.requireUser.mockRejectedValue(new Redirect("/login?next=%2Fsessions%2Fs1"));
+
+    await expect(restoreAttendee("s1", "u2", {}, new FormData())).rejects.toBeInstanceOf(Redirect);
+    expect(server.rpc).not.toHaveBeenCalled();
+  });
+
+  it("maps not_removed to our own message and does not revalidate", async () => {
+    server.rpc.mockResolvedValue({
+      data: null,
+      error: { code: "P0001", message: "not_removed" },
+    });
+
+    const state = await restoreAttendee("s1", "u2", {}, new FormData());
+
+    expect(state).toEqual({
+      error: "That student isn't on the removed list for this session.",
+    });
+    expect(cache.revalidatePath).not.toHaveBeenCalled();
   });
 });
 

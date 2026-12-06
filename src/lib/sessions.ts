@@ -25,6 +25,7 @@ import "server-only";
 
 import type { ClassYear } from "@/lib/academic";
 import { listBlockedUserIds } from "@/lib/blocks";
+import { databaseErrorFields, log } from "@/lib/log";
 import type { CourseFilter } from "@/lib/session-course";
 import { createClient } from "@/lib/supabase/server";
 import { normalizeCourseNumber, normalizeDepartmentCode } from "@/lib/validation";
@@ -619,4 +620,42 @@ export async function searchCourses(query: string): Promise<CourseSuggestion[]> 
         a.number.localeCompare(b.number),
     )
     .slice(0, COURSE_SUGGESTION_LIMIT);
+}
+
+/** One student removed from a session (US-13 follow-up), shown only to the host. */
+export type RemovedAttendee = {
+  userId: string;
+  displayName: string | null;
+  removedAt: string;
+};
+
+/**
+ * Students removed from one session (US-13 follow-up). Calls the host-only
+ * `list_session_removals` SECURITY DEFINER function; `session_removals` has no
+ * client grants. A failed call is logged and returns [] so the host's session
+ * page still renders.
+ */
+export async function listSessionRemovals(sessionId: string): Promise<RemovedAttendee[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("list_session_removals", {
+    p_session_id: sessionId,
+  });
+
+  if (error) {
+    // The removed list is secondary: if it cannot load, the host should still
+    // get the session page (roster, chat, edit), so log it and show an empty
+    // list instead of throwing.
+    await log.error(
+      "list_session_removals_failed",
+      "listSessionRemovals: list_session_removals failed",
+      databaseErrorFields(error),
+    );
+    return [];
+  }
+
+  return (data ?? []).map((row) => ({
+    userId: row.user_id,
+    displayName: row.display_name,
+    removedAt: row.removed_at,
+  }));
 }

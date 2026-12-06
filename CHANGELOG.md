@@ -13,6 +13,12 @@ version is a `v*` tag that `deploy.yml` deployed (`docs/ops/RUNBOOK.md`).
 
 ## [Unreleased]
 
+### Added
+
+- A host can allow a removed student back into their session: removed
+  students are listed under "Removed" with an "Allow back" button, and
+  allowing someone back lets them join again (US-13, #195).
+
 ## [1.0.0] - 2026-12-06
 
 The first numbered release, and the one we present on 8 December 2026. It

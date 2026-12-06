@@ -39,6 +39,7 @@ import { joinSession, leaveSession, type SessionActionState } from "@/app/sessio
 import BlockButton from "@/components/BlockButton";
 import RemoveAttendeeButton from "@/components/RemoveAttendeeButton";
 import ReportUserForm from "@/components/ReportUserForm";
+import RestoreAttendeeButton from "@/components/RestoreAttendeeButton";
 import { SeatsLabel } from "@/components/SessionCard";
 import {
   BUTTON_PRIMARY,
@@ -51,7 +52,7 @@ import { formatAcademicLine } from "@/lib/academic";
 import { formatInitial } from "@/lib/format";
 import { subscribeToRoster } from "@/lib/live-roster";
 import type { RosterAction } from "@/lib/roster";
-import type { Attendee } from "@/lib/sessions";
+import type { Attendee, RemovedAttendee } from "@/lib/sessions";
 import { createClient } from "@/lib/supabase/client";
 
 export type SessionRosterProps = {
@@ -60,6 +61,8 @@ export type SessionRosterProps = {
   seatsLeft: number;
   /** The host first, then in the order people joined (getSession()). */
   attendees: Attendee[];
+  /** Students removed from this session (host-only, US-13 follow-up). */
+  removedAttendees?: RemovedAttendee[];
   /** The signed-in student, to mark them "(you)". */
   viewerId: string;
   action: RosterAction;
@@ -74,6 +77,7 @@ export default function SessionRoster({
   capacity,
   seatsLeft,
   attendees,
+  removedAttendees = [],
   viewerId,
   action,
 }: SessionRosterProps) {
@@ -247,6 +251,35 @@ export default function SessionRoster({
           </p>
         )}
       </div>
+
+      {action === "hosting" && removedAttendees.length > 0 && (
+        <div className="mt-5 border-t border-line pt-4">
+          <h3 className="text-sm font-semibold text-ink-2">Removed</h3>
+          <p className="mt-1 text-sm text-ink-2">
+            Allowing someone back lets them join again. It doesn&apos;t add them to the roster.
+          </p>
+          <ul className="mt-2 divide-y divide-line">
+            {removedAttendees.map((removed) => (
+              <li key={removed.userId} className="flex min-h-12 items-center gap-3 py-2">
+                <span
+                  aria-hidden
+                  className="grid size-9 shrink-0 place-items-center rounded-full bg-paper text-sm font-bold text-ink"
+                >
+                  {formatInitial(removed.displayName)}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-ink">
+                  {removed.displayName ?? "A student"}
+                </span>
+                <RestoreAttendeeButton
+                  sessionId={sessionId}
+                  userId={removed.userId}
+                  displayName={removed.displayName}
+                />
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }
