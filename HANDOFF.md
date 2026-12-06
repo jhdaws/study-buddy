@@ -71,6 +71,19 @@ spends its first hour rediscovering the same dead end.
 
 ---
 
+## 2026-12-06 · v1.0.0 is live; the production health check raced the alias (BUG-31)
+
+**Branch:** claude/project-thread-hq5w3w · **Commits made:** see the PR
+
+### What changed
+- `.github/workflows/deploy.yml` — "Production answers" retries `/api/health` every 5 s, up to 24 times, until it reports the tagged commit. The first real production deploy (v1.0.0, run 47703382207) failed only because it checked 0.7 s after Vercel moved the alias.
+- `docs/ops/RUNBOOK.md` — what to do when that step fails but the deploy succeeded.
+
+### Things the next agent should be careful about
+- Production (study-buddy-jdaws.vercel.app) serves 1.0.0, commit b750dbf, database reachable, checked 21:28Z 12/6 via the Vercel MCP. The cloud container's proxy blocks *.vercel.app; `mcp__Vercel__web_fetch_vercel_url` reaches it.
+- Run 47703382207 is still red. Re-running its failed job would re-run migrations (none pending) and redeploy the same commit, and needs a production approval again. It is not needed for production to be right.
+- 8 production env vars are Secret type, so `vercel pull` writes "[SENSITIVE]" placeholders at build. None is `NEXT_PUBLIC_*`, so nothing wrong is inlined into the client; server code reads the real values at runtime.
+
 ## 2026-12-06 · Version bump to 1.0.0 for production (V9, #155)
 
 **Branch:** claude/project-thread-hq5w3w · **Commits made:** see the PR
