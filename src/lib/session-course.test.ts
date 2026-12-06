@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   COURSE_PARAM,
   formatCourseParam,
+  formatCourseText,
   parseCourseParam,
+  parseCourseText,
 } from "./session-course";
 
 describe("formatCourseParam / parseCourseParam (US-06)", () => {
@@ -41,11 +43,15 @@ describe("formatCourseParam / parseCourseParam (US-06)", () => {
     expect(parseCourseParam("   ")).toBeNull();
   });
 
-  it("returns null when there is no hyphen", () => {
-    // "CS3251" is a course spoken aloud, not this URL's format -- refusing
-    // it means a typo falls through to the unfiltered list rather than an
-    // empty one.
-    expect(parseCourseParam("CS3251")).toBeNull();
+  it("reads the course box's text when there is no hyphen (#115)", () => {
+    // The filter form submits the course box as ?course=, so without
+    // JavaScript the value is what the student typed or picked.
+    expect(parseCourseParam("CS3251")).toEqual({ departmentCode: "CS", number: "3251" });
+    expect(parseCourseParam("CS 3251 · Intermediate Software Design")).toEqual({
+      departmentCode: "CS",
+      number: "3251",
+    });
+    expect(parseCourseParam("not a course")).toBeNull();
   });
 
   it("returns null for a value that is not a course", () => {
@@ -53,5 +59,37 @@ describe("formatCourseParam / parseCourseParam (US-06)", () => {
     expect(parseCourseParam("-3251")).toBeNull();
     expect(parseCourseParam("CS-32")).toBeNull();
     expect(parseCourseParam("not-a-course")).toBeNull();
+  });
+});
+
+describe("parseCourseText / formatCourseText (#115: the course box)", () => {
+  it.each([
+    ["CS 3251", { departmentCode: "CS", number: "3251" }],
+    ["cs3251w", { departmentCode: "CS", number: "3251W" }],
+    ["C.S.-3251", { departmentCode: "CS", number: "3251" }],
+    ["CS 3251 · Intermediate Software Design", { departmentCode: "CS", number: "3251" }],
+    ["MATH 2410 · Methods of Linear Algebra · 2", { departmentCode: "MATH", number: "2410" }],
+    ["  bsci   1510  ", { departmentCode: "BSCI", number: "1510" }],
+  ])("reads %j", (text, course) => {
+    expect(parseCourseText(text)).toEqual(course);
+  });
+
+  it.each([null, undefined, "", "   ", "CS", "3251", "CS 32", "CS 32510", "software design", "· CS 3251"])(
+    "refuses %j",
+    (text) => {
+      expect(parseCourseText(text)).toBeNull();
+    },
+  );
+
+  it("writes a course the way the box shows it, title optional", () => {
+    expect(
+      formatCourseText({ departmentCode: "CS", number: "3251", title: "Intermediate Software Design" }),
+    ).toBe("CS 3251 · Intermediate Software Design");
+    expect(formatCourseText({ departmentCode: "CS", number: "8395", title: null })).toBe("CS 8395");
+  });
+
+  it("reads back what it writes", () => {
+    const course = { departmentCode: "PHYS", number: "1601L", title: "Lab · Mechanics" };
+    expect(parseCourseText(formatCourseText(course))).toEqual({ departmentCode: "PHYS", number: "1601L" });
   });
 });

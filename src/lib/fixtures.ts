@@ -28,11 +28,7 @@
 // tests may keep the rest.
 
 import type { Tables } from "@/lib/database.types";
-import type {
-  CourseSuggestion,
-  Department,
-  SessionListItem,
-} from "@/lib/sessions";
+import type { SessionListItem } from "@/lib/sessions";
 import type { CurrentUser } from "@/lib/supabase/server";
 
 // ---------------------------------------------------------------------------
@@ -308,49 +304,3 @@ export function fixtureSessionList(now: Date = new Date()): SessionListItem[] {
     });
 }
 
-/** listDepartments() on fixtures: ordered by code. */
-export function fixtureDepartments(): Department[] {
-  return FIXTURE_DEPARTMENTS.map(({ code, name }) => ({ code, name })).sort(
-    (a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0),
-  );
-}
-
-/**
- * searchCourses() on fixtures: courses in the department whose number starts
- * with the query or whose title contains it, most-used first. The department
- * and query are only trimmed and uppercased -- real normalisation is S2's.
- */
-export function fixtureCourseSuggestions(
-  departmentCode: string,
-  query: string,
-  limit: number,
-): CourseSuggestion[] {
-  const department = departmentCode.trim().toUpperCase();
-  const needle = query.trim().toUpperCase();
-
-  // Every session counts, ended and cancelled included: it measures use.
-  const sessionCounts = new Map<string, number>();
-  for (const row of fixtureSessions()) {
-    sessionCounts.set(row.course_id, (sessionCounts.get(row.course_id) ?? 0) + 1);
-  }
-
-  return FIXTURE_COURSES.filter(
-    (course) =>
-      course.department_code === department &&
-      (course.number.startsWith(needle) ||
-        (course.title ?? "").toUpperCase().includes(needle)),
-  )
-    .map((course) => ({
-      id: course.id,
-      departmentCode: course.department_code,
-      number: course.number,
-      title: course.title,
-      sessionCount: sessionCounts.get(course.id) ?? 0,
-    }))
-    .sort(
-      (a, b) =>
-        b.sessionCount - a.sessionCount ||
-        (a.number < b.number ? -1 : a.number > b.number ? 1 : 0),
-    )
-    .slice(0, limit);
-}

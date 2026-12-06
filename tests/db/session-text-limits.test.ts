@@ -87,13 +87,14 @@ describe("sessions: text limits (mirror src/lib/limits.ts)", () => {
 });
 
 describe("departments: code length", () => {
-  it("refuses an 11-character code through the INSERT policy", async () => {
-    const db = await asHost();
+  // Students can no longer insert departments at all (#115), so the
+  // constraint is checked as the owner -- it still guards a catalogue
+  // migration that gets a code wrong.
+  it("refuses an 11-character code", async () => {
+    const db = await connect();
+    open.push(db);
     await expect(
-      db.query(
-        "insert into public.departments (code, created_by) values ($1, auth.uid())",
-        ["ABCDEFGHIJK"],
-      ),
+      db.query("insert into public.departments (code) values ($1)", ["ABCDEFGHIJK"]),
     ).rejects.toThrow("departments_code_length");
   });
 });

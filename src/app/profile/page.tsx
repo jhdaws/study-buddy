@@ -7,7 +7,6 @@
  *     sends page requests there before this runs, too), nameless ones to the
  *     name step. Its id is the only profile this page reads or edits.
  *   - `getProfile()` (src/lib/profiles.ts) for what is saved;
- *     `listDepartments()` for the "add a course" department picker.
  *   - <ProfileForm> posts to saveProfile() (./actions.ts).
  *
  * Everything here is optional. The display name is not edited here: it is
@@ -21,7 +20,6 @@ import ProfileForm from "@/components/ProfileForm";
 import { PAGE_LEAD, PAGE_TITLE } from "@/components/ui/styles";
 import { listMyBlocks } from "@/lib/blocks";
 import { getProfile } from "@/lib/profiles";
-import { listDepartments } from "@/lib/sessions";
 import { requireUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -30,9 +28,8 @@ export const metadata: Metadata = {
 
 export default async function ProfilePage() {
   const user = await requireUser();
-  const [profile, departments, blocks] = await Promise.all([
+  const [profile, blocks] = await Promise.all([
     getProfile(user.id),
-    listDepartments(),
     // US-22: missing or failed, this is just an empty list -- never a
     // reason to take the whole profile page down.
     listMyBlocks().catch(() => []),
@@ -47,7 +44,6 @@ export default async function ProfilePage() {
         address is never shown to anyone.
       </p>
       <ProfileForm
-        departments={departments}
         profile={{
           major: profile?.major ?? null,
           minor: profile?.minor ?? null,

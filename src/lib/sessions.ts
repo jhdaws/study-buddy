@@ -11,7 +11,7 @@
 // Client code that needs these TYPES may `import type` them: type imports are
 // erased before bundling. Client code that needs the DATA gets it one of two
 // ways:
-//   - from a Server Component, as props (listSessions, listDepartments);
+//   - from a Server Component, as props (listSessions);
 //   - searchCourses only: through GET /api/courses, via
 //     fetchCourseSuggestions() in @/lib/course-search. Why a Route Handler and
 //     not a Server Function: see src/app/api/courses/route.ts.
@@ -134,14 +134,6 @@ export type SessionDetail = Omit<SessionListItem, "lat" | "lng"> & {
    * leaves the place alone, instead of asking Google again (S7 review).
    */
   locationId: string;
-};
-
-/** A department for the create-session department picker. */
-export type Department = {
-  /** Normalised code, `CS`. What the form submits as `departmentCode`. */
-  code: string;
-  /** Null for departments students added without a name (ADR 0008). */
-  name: string | null;
 };
 
 /** A typeahead suggestion for the course-number field. */
@@ -519,32 +511,6 @@ export async function getSession(id: string): Promise<SessionDetail | null> {
   };
 }
 
-// ===========================================================================
-// listDepartments (S4, #21)
-//
-// A merged department is one a student added as a duplicate and an admin has
-// since pointed at the real one (ADR 0008 rule 8). It still exists, because
-// courses reference it, but offering it in the picker would let the duplicate
-// keep growing.
-// ===========================================================================
-
-/** Every department a host can pick, ordered by code. */
-export async function listDepartments(): Promise<Department[]> {
-  const supabase = await createClient();
-
-  const { data, error } = await supabase
-    .from("departments")
-    .select("code, name")
-    .is("merged_into", null)
-    .order("code", { ascending: true });
-
-  if (error) {
-    throw new Error(`Could not load the department list: ${error.message}`);
-  }
-
-  return data ?? [];
-}
-
 /**
  * The longest query this will look for. The Route Handler already caps what
  * it forwards; this is here so a direct caller cannot send a pasted essay
@@ -573,54 +539,62 @@ function titleNeedle(query: string): string {
 }
 
 // ===========================================================================
-// searchCourses (S4, #21)
+// searchCourses (S4, #21; one box across the whole catalogue since #115)
+//
+// The course box sends whatever the student has typed: a code (`cs 32`,
+// `CS3251`), a title word (`software`), or both run together. The query is
+// split into a leading department part and a trailing number part, and a
+// course matches on code (department starts with the letters, number with
+// the digits) OR on title (contains the whole needle).
 //
 // Why the ranking happens here and not in SQL: the session count is an
-// embedded aggregate, and PostgREST cannot ORDER BY one. So the matching rows
-// come back unordered and are ranked below. The set is bounded by a single
-// department, which is tens of courses, not thousands -- but if a department
-// ever grows past that, this is the line to replace with a database function.
+// embedded aggregate, and PostgREST cannot ORDER BY one. So at most
+// SEARCH_FETCH_LIMIT matching rows come back unordered and are ranked below:
+// an exact department first, then most used, then by code. With the whole
+// catalogue (3,443 courses) loaded, a one-letter query can match more than
+// that; the limit keeps the response small, and typing one more character
+// narrows it. If that is ever not good enough, this is the line to replace
+// with a database function.
 //
-// Both arguments are untrusted -- they arrive from GET /api/courses -- and are
-// normalised with S2's (#19) normalisers, the TypeScript twins of the SQL ones
-// in s2_course_normalization.sql. The two must agree, or a course the form
-// thinks is new collides with one the database already has.
+// The query is untrusted -- it arrives from GET /api/courses -- and every
+// piece of it that reaches the `or=(...)` filter has been through
+// titleNeedle() or the normalisers, which leave only letters and digits.
 // ===========================================================================
 
-/**
- * Course suggestions for the typeahead, most used first. Called by
- * GET /api/courses -- client components use fetchCourseSuggestions().
- */
-export async function searchCourses(
-  departmentCode: string,
-  query: string,
-): Promise<CourseSuggestion[]> {
-  const department = normalizeDepartmentCode(departmentCode);
+/** How many matching rows searchCourses() ranks before cutting to COURSE_SUGGESTION_LIMIT. */
+const SEARCH_FETCH_LIMIT = 200;
 
-  // An unknown or unusable department is an empty list, never an error: the
-  // host may be halfway through typing one that does not exist yet.
-  if (department === "") return [];
+/**
+ * Course suggestions for the course box, best first. Called by
+ * GET /api/courses -- client components use fetchCourseSuggestions().
+ * An empty query is an empty list: the box asks the student to type.
+ */
+export async function searchCourses(query: string): Promise<CourseSuggestion[]> {
+  const needle = titleNeedle(query);
+  if (needle === "") return [];
+
+  // `CS 3251`, `cs32`, `3251`, `BSCI`: letters, then digits and an optional
+  // trailing letter. Anything else (`software design`) is a title search only.
+  const code = /^(\p{L}*)\s*([0-9]{1,4}[A-Za-z]?)?$/u.exec(needle);
+  const department = code ? normalizeDepartmentCode(code[1] ?? "") : "";
+  const number = code ? normalizeCourseNumber(code[2] ?? "") : "";
+
+  const byCode = [
+    department !== "" ? `department_code.ilike.${department}%` : null,
+    number !== "" ? `number.ilike.${number}%` : null,
+  ].filter((part): part is string => part !== null);
+
+  const alternatives = [`title.ilike.%${needle}%`];
+  if (byCode.length === 1) alternatives.push(byCode[0]);
+  if (byCode.length === 2) alternatives.push(`and(${byCode.join(",")})`);
 
   const supabase = await createClient();
-
-  let courses = supabase
+  const { data, error } = await supabase
     .from("courses")
     .select("id, department_code, number, title, sessions (count)")
-    .eq("department_code", department)
-    .is("merged_into", null);
-
-  // An empty query is not a wildcard search: it means "show me this
-  // department's most-used courses", which is every course, ranked. Adding a
-  // filter for it would only risk `ilike.%` behaving differently from no
-  // filter at all -- a course with a null title does not match `title.ilike`.
-  const needle = titleNeedle(query);
-  if (needle !== "") {
-    courses = courses.or(
-      `number.ilike.${normalizeCourseNumber(needle)}%,title.ilike.%${needle}%`,
-    );
-  }
-
-  const { data, error } = await courses;
+    .is("merged_into", null)
+    .or(alternatives.join(","))
+    .limit(SEARCH_FETCH_LIMIT);
 
   if (error) {
     throw new Error(`Could not search courses: ${error.message}`);
@@ -633,10 +607,16 @@ export async function searchCourses(
       number: row.number,
       title: row.title,
       // Every session counts, ended and cancelled included: this measures how
-      // used a course is, which is what floats the real course above a
-      // typo'd duplicate (ADR 0008).
+      // used a course is (ADR 0008).
       sessionCount: row.sessions[0]?.count ?? 0,
     }))
-    .sort((a, b) => b.sessionCount - a.sessionCount || a.number.localeCompare(b.number))
+    .sort(
+      (a, b) =>
+        Number(b.departmentCode === department) - Number(a.departmentCode === department) ||
+        Number(b.number === number) - Number(a.number === number) ||
+        b.sessionCount - a.sessionCount ||
+        a.departmentCode.localeCompare(b.departmentCode) ||
+        a.number.localeCompare(b.number),
+    )
     .slice(0, COURSE_SUGGESTION_LIMIT);
 }

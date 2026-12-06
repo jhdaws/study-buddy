@@ -47,6 +47,7 @@ import {
   TOPIC_MAX_LENGTH,
 } from "@/lib/limits";
 import { REPORT_REASONS } from "@/lib/reports";
+import { parseCourseText } from "@/lib/session-course";
 
 // The limits are part of this module's contract (docs/contracts.md); they
 // live in limits.ts so Client Components can have them without zod.
@@ -98,7 +99,9 @@ export type FieldErrors<Field extends string> = Partial<Record<Field, string[]>>
 export type FormState<Field extends string> = {
   fieldErrors?: FieldErrors<Field>;
   formError?: string;
-  values?: Partial<Record<Field, string>>;
+  // `course`: the course box's text (#115), which withCourseText() splits
+  // into departmentCode and courseNumber before the schema sees it.
+  values?: Partial<Record<Field | "course", string>>;
 };
 
 /** The submitted string values, for `FormState.values`. Files are dropped. */
@@ -328,27 +331,60 @@ const COURSE_NUMBER_PATTERN = /^[0-9]{4}[A-Z]?$/;
 // study-request form (US-16) so the normalisation cannot drift between them:
 // both end up at the same get_or_create_course, and a request normalised
 // differently would ask for a course no session could ever match.
+//
+// The forms themselves submit ONE field, `course`, from the course box
+// (#115); withCourseText() splits it into these two before parsing.
+
+/** The course box's message when there is no usable course in it. */
+export const CHOOSE_COURSE_MESSAGE = "Choose a course from the list, or type one like CS 3251.";
 
 const departmentCodeField = z
-  .string({ error: "Choose or add a department." })
+  .string({ error: CHOOSE_COURSE_MESSAGE })
   .trim()
-  .min(1, { error: "Choose or add a department." })
+  .min(1, { error: CHOOSE_COURSE_MESSAGE })
   .transform(normalizeDepartmentCode)
   .refine((value) => value.length > 0, {
-    error: "Choose or add a department.",
+    error: CHOOSE_COURSE_MESSAGE,
   })
   .refine((value) => value.length <= DEPARTMENT_CODE_MAX_LENGTH, {
     error: `Department codes are at most ${DEPARTMENT_CODE_MAX_LENGTH} letters or digits.`,
   });
 
 const courseNumberField = z
-  .string({ error: "Enter a course number." })
+  .string({ error: CHOOSE_COURSE_MESSAGE })
   .trim()
-  .min(1, { error: "Enter a course number." })
+  .min(1, { error: CHOOSE_COURSE_MESSAGE })
   .transform(normalizeCourseNumber)
   .refine((value) => COURSE_NUMBER_PATTERN.test(value), {
     error: "Enter a 4-digit course number, like 3251 or 2100W.",
   });
+
+/**
+ * Form input with the course box's `course` text (#115) split into the
+ * `departmentCode` and `courseNumber` the schemas read. Call it on
+ * `Object.fromEntries(formData)` before `safeParse`.
+ *
+ * Text with no course number in it becomes a blank department, so the
+ * schema reports CHOOSE_COURSE_MESSAGE; text with a malformed number
+ * (`CS 32`) keeps both halves, so the schema reports the number. Input without a `course` key is
+ * returned as is (tests and callers that pass the two fields directly).
+ */
+export function withCourseText(input: Record<string, unknown>): Record<string, unknown> {
+  if (typeof input.course !== "string") return input;
+  const { course: text, ...rest } = input;
+  const course = parseCourseText(text as string);
+  if (course) {
+    return { ...rest, departmentCode: course.departmentCode, courseNumber: course.number };
+  }
+  // Not a course, but shaped like one with a bad number (`CS 32`): pass both
+  // halves on, so the student hears about the number, not "choose a course".
+  const near = /^([^0-9·]*?)[\s\-]*([0-9][0-9A-Za-z]*)\s*(?:·.*)?$/.exec(text as string);
+  return {
+    ...rest,
+    departmentCode: near?.[1].trim() ?? "",
+    courseNumber: near?.[2] ?? "",
+  };
+}
 
 /**
  * The create-session form. A factory so "now" is injectable: the start-time
@@ -561,21 +597,21 @@ const profileCourseSchema = z
   .string()
   .trim()
   .transform((raw, ctx) => {
-    const space = raw.lastIndexOf(" ");
-    const departmentCode = normalizeDepartmentCode(space < 0 ? "" : raw.slice(0, space));
-    const courseNumber = normalizeCourseNumber(space < 0 ? raw : raw.slice(space + 1));
-    if (departmentCode === "" || departmentCode.length > DEPARTMENT_CODE_MAX_LENGTH) {
-      ctx.addIssue({ code: "custom", message: `Choose a department for ${raw || "each course"}.` });
-      return z.NEVER;
-    }
-    if (!COURSE_NUMBER_PATTERN.test(courseNumber)) {
+    // The course box's text (#115): `CS 3251`, or a picked
+    // `CS 3251 · Intermediate Software Design`.
+    const course = parseCourseText(raw);
+    if (!course || course.departmentCode.length > DEPARTMENT_CODE_MAX_LENGTH) {
       ctx.addIssue({
         code: "custom",
-        message: `“${raw}” isn't a course number. Use 4 digits, like 3251 or 2100W.`,
+        message: !raw
+          ? "Type each course like CS 3251, or leave the row out."
+          : /^[0-9]/.test(raw)
+            ? `Add the department to ${raw}, like CS ${raw}.`
+            : `“${raw}” isn't a course. Choose one from the list, or type one like CS 3251.`,
       });
       return z.NEVER;
     }
-    return { departmentCode, courseNumber };
+    return { departmentCode: course.departmentCode, courseNumber: course.number };
   });
 
 export const profileSchema = z.object({
