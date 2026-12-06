@@ -121,6 +121,17 @@ describe("deploy.yml and vercel.json", () => {
     expect(check).toMatch(/if \[ "\$commit" != "\$GITHUB_SHA" \]; then[\s\S]*?exit 1/);
   });
 
+  it("waits a bounded time for the production alias to move before failing (BUG-31)", () => {
+    const production = deploy.slice(deploy.indexOf("\n  production:"));
+    const check = production.slice(production.indexOf("- name: Production answers"));
+    const loop = check.match(/for attempt in \$\(seq 1 (\d+)\); do[\s\S]*?done/);
+    expect(loop).not.toBeNull();
+    expect(Number(loop![1])).toBeLessThanOrEqual(30);
+    expect(loop![0]).toMatch(/\[ "\$commit" = "\$GITHUB_SHA" \] && break/);
+    // The verdict comes after the loop, so running out of attempts still fails.
+    expect(check.indexOf("exit 1")).toBeGreaterThan(check.indexOf("done"));
+  });
+
   it("never deploys to production from the staging job", () => {
     const staging = deploy.slice(deploy.indexOf("\n  staging:"), deploy.indexOf("\n  smoke:"));
     expect(staging).toContain("--environment=preview");

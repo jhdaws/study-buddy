@@ -107,6 +107,12 @@ nothing to production. Only a plain version (`v1.0.0`, `v1.0.1`) does.
   and the tagged commit's SHA, and says the database is reachable. *(V5.)*
 - The feature the release was for works on production, not only staging.
 
+**If the deploy succeeded but "Production answers" failed:** open
+`/api/health` yourself. If it shows the tag's version and commit, production
+is live and nothing needs redoing; the check gave up before the alias moved
+(BUG-31). Re-run the failed job to get a green run. If it still shows the
+old commit, the alias did not move: roll back or redeploy, below.
+
 **If the gate refuses a tag:** fix the cause, delete the tag
 (`git push origin :refs/tags/v1.0.0`, then `git tag -d v1.0.0`), and tag
 again. A tag never deploys anything the gate refused.
