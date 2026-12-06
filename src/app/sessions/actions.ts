@@ -390,11 +390,12 @@ export async function removeAttendee(
     p_user_id: userId,
   });
   if (error) {
-    console.error("removeAttendee: remove_attendee failed", {
-      code: error.code,
-      message: error.message,
-    });
-    logSecurityEvent({
+    await log.error(
+      "remove_attendee_failed",
+      "removeAttendee: remove_attendee failed",
+      databaseErrorFields(error),
+    );
+    await logSecurityEvent({
       event: "session_remove_refused",
       reason: databaseErrorReason(error),
       userId: user.id,
@@ -402,6 +403,59 @@ export async function removeAttendee(
     });
     return { error: databaseErrorMessage(error) };
   }
+
+  await log.info("session_attendee_removed", "removeAttendee: attendee removed", {
+    userId: user.id,
+    removedUserId: userId,
+    sessionId,
+  });
+
+  revalidatePath(`/sessions/${sessionId}`);
+  revalidatePath("/sessions");
+  return {};
+}
+
+/**
+ * Undo a host's removal of an attendee (US-13 follow-up). Bind the session
+ * and the student for a form action:
+ * `useActionState(restoreAttendee.bind(null, sessionId, userId), {})`.
+ *
+ * Host-only: restore_attendee rechecks auth.uid() is the host and deletes the
+ * session_removals row so the student can join again.
+ */
+export async function restoreAttendee(
+  sessionId: string,
+  userId: string,
+  _prev: SessionActionState,
+  _formData: FormData,
+): Promise<SessionActionState> {
+  const user = await requireUser();
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("restore_attendee", {
+    p_session_id: sessionId,
+    p_user_id: userId,
+  });
+  if (error) {
+    await log.error(
+      "restore_attendee_failed",
+      "restoreAttendee: restore_attendee failed",
+      databaseErrorFields(error),
+    );
+    await logSecurityEvent({
+      event: "session_restore_refused",
+      reason: databaseErrorReason(error),
+      userId: user.id,
+      sessionId,
+    });
+    return { error: databaseErrorMessage(error) };
+  }
+
+  await log.info("session_attendee_restored", "restoreAttendee: attendee restored", {
+    userId: user.id,
+    restoredUserId: userId,
+    sessionId,
+  });
 
   revalidatePath(`/sessions/${sessionId}`);
   revalidatePath("/sessions");

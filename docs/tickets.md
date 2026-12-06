@@ -28,6 +28,7 @@ documentation ticket (D8 to D13). The Must-have (P0) story issues carry the
 | V9 | CHANGELOG, v1.0.0-rc1, v1.0.0 GitHub Release — part 1 (CHANGELOG, version `1.0.0-rc1`, `docs/ops/release-checklist.md`) PR open, `s5-v9-changelog` | Jack | #155 | 12/6, 12/8 |
 | P5 | US-18 report a chat message | Moses | #156 | 12/6 |
 | S11 | US-13 remove an attendee — PR open, `s11-us-13-remove-attendee` (also BUG-24/25/26) | Nate | #157 | 12/6 |
+| S11b | US-13 follow-up: a host can allow a removed student back — PR open, `s11-undo-remove-attendee` (post-freeze; the team decides whether it ships before or after v1.0.0) | Nate | #157 | 12/6 |
 | N2 | US-10 reminders — PR open, `n2-us-10-reminders` | Tapan | #158 | 12/6 |
 | S12 | US-14 ratings (stretch) | Tapan | #159 | 12/6 |
 | S13 | US-12 sessions near me (stretch) — PR open, `s13-us-12-near-me` (post-freeze, by team decision) | Nate | #160 | 12/6 |
