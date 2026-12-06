@@ -5,15 +5,16 @@
  * sign-in and home dashboard" (2026-10-11), pages 2-4.
  *
  * One theme, not light/dark. Since 2026-12-06 (s5-ui-dark-theme) the app is
- * dark, to match the sign-in scene: navy surfaces on near-black navy, blue
- * fills, light blue links. The only light island left is the map popup,
+ * dark, to match the sign-in scene ("Lamplight", Jack's pick of three):
+ * navy surfaces on near-black navy, with the sign-in lamp's amber for
+ * filled buttons, links and focus. The only light island left is the map popup,
  * which sits inside Google's white InfoWindow -- `.theme-light` below
  * puts the previous light values back for it. History: 2026-10-11 to
  * 2026-12-06 the app was white surfaces on paper (the "calm pass"); before
  * that, pale sky surfaces carrying navy glass cards.
  *
- * Text colours were measured for WCAG AA (4.5:1) on BOTH paper (#050e20)
- * and surface (#0b1a33); the lower figure is the one given beside each
+ * Text colours were measured for WCAG AA (4.5:1) on BOTH paper (#070f1f)
+ * and surface (#0e1b33); the lower figure is the one given beside each
  * token. On the sign-in card (navy-900 glass) the old rules still hold:
  *   danger-on-dark  #FFB4B4 (5.0:1) -- the spec's #FF9E9E is 4.3:1
  *   success-on-dark #6EE7B7 (5.6:1) -- the spec's #34D399 is 4.4:1 as text
@@ -24,20 +25,20 @@
   --font-sans: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
 
   /* App surfaces (2026-12-06 dark pass). Lowest measured contrast, on
-     surface: ink 15.6:1, ink-2 8.6:1, signal 9.4:1, seat 11.4:1,
-     danger-text 10.3:1, field 3.7:1 (control borders need 3:1). White on
-     brand 4.7:1, on brand-hover 5.6:1. */
-  --color-paper: #050e20;
-  --color-surface: #0b1a33; /* cards, panels, inputs, sheets */
-  --color-line: #1c3157;
-  --color-field: #5f7598; /* control borders */
-  --color-ink: #eef3fb;
-  --color-ink-2: #a9b8d0;
-  --color-brand: #2f74c8; /* filled buttons, the one main action */
-  --color-brand-hover: #2a68b4;
-  --color-on-brand: #ffffff; /* text and icons on a brand fill */
-  --color-signal: #8cc4f5; /* links, focus, "Happening now" */
-  --color-seat: #6ee7b7;
+     surface: ink 15.0:1, ink-2 9.0:1, signal 10.5:1, seat 12.0:1,
+     danger-text 10.2:1, field 3.8:1 (control borders need 3:1). on-brand
+     on brand 11.1:1, on brand-hover 12.9:1. Checked by globals.test.ts. */
+  --color-paper: #070f1f;
+  --color-surface: #0e1b33; /* cards, panels, inputs, sheets */
+  --color-line: #22375c;
+  --color-field: #62789b; /* control borders */
+  --color-ink: #f3efe7;
+  --color-ink-2: #b4bccb;
+  --color-brand: #f6c177; /* the lamp's amber: filled buttons, the one main action */
+  --color-brand-hover: #f9d39c;
+  --color-on-brand: #1b1406; /* text and icons on a brand fill */
+  --color-signal: #f6c177; /* links, focus, "Happening now" */
+  --color-seat: #9be7c4;
 
   --color-navy-950: #050e20;
   --color-navy-900: #0a1a36;
@@ -93,9 +94,12 @@
   }
 }
 
-/* The app's background: plain paper. */
+/* The app's background: paper, with the sign-in lamp's faint warm glow at
+   the top. */
 @utility app-backdrop {
-  background-color: var(--color-paper);
+  background:
+    radial-gradient(70rem 34rem at 55% -12rem, rgb(246 193 119 / 0.1), transparent 70%),
+    var(--color-paper);
 }
 
 /* The previous light values, for the one light island: the map popup inside
