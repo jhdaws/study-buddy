@@ -25,10 +25,14 @@ if the committed one differs. `scripts/build-seed.mjs` also refuses data that
 is not already normalised, a course whose department is missing, duplicates,
 and unknown keys.
 
-**A new department also needs a migration.** Hosted databases never get the
-seed automatically, and students can no longer add departments, so a code
-that appears in a later import must be inserted by a new migration as well
-(see `20261204221739_s9_closed_departments.sql` for the shape).
+**A re-import also needs a migration.** Hosted databases (staging and
+production) never run the seed, so new departments and courses reach them
+only through a migration: see `*_s9_closed_departments.sql` and
+`*_s9_catalogue_courses.sql` for the shape (BUG-30). Add the new rows in a
+**new** migration named `*_catalogue_departments.sql` or
+`*_catalogue_courses.sql`; never edit an applied one.
+`src/lib/catalogue-migration.test.ts` checks that all such migrations together
+match `data/`, and fails if `data/` changes and the migrations do not.
 
 `title` and `name` are optional for courses created by students: a real
 department with a course the catalogue lacks is still created on first use,

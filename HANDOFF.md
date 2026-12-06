@@ -87,6 +87,17 @@ spends its first hour rediscovering the same dead end.
 ### Things the next agent should be careful about
 - Don't use `bg-white`, `text-white` or `text-ink` for app UI any more: use `bg-surface`, `text-on-brand`, `text-ink` on surfaces. `text-ink` is now LIGHT, so it is wrong on any white thing (Google map popups, the sign-in white button, which now uses `text-navy-950`).
 - The real Google map popup was not seen (no Maps key in the cloud); check it on staging.
+## 2026-12-06 · BUG-30: the catalogue's courses reach staging and production by migration
+
+**Branch:** s9-us-02-catalogue-courses-migration · **Commits made:** see the PR
+
+### What changed
+- `*_s9_catalogue_courses.sql` inserts all 3,443 catalogue courses (existing titles kept). #199 had put only the departments in a migration; staging showed 166 departments but 28 courses.
+- `src/lib/catalogue-migration.test.ts` fails if `data/` is re-imported without a matching migration.
+
+### Things the next agent should be careful about
+- Hosted projects never run `supabase/seed.sql`. Anything in `data/` must also be in a migration. Local and CI databases are always reset with the seed, so no test there can notice the gap; check staging itself (the Supabase connector can run a read-only count).
+- Jack was given a one-off `psql ... -f supabase/seed.sql` command for staging; it is idempotent, so it does no harm if run before this migration lands.
 
 ## 2026-12-06 · Main's Deploy is red: staging smoke still used the old Department field (BUG-29)
 

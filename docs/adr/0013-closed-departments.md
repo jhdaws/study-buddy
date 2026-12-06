@@ -30,7 +30,11 @@ list in hand there is no real case left for a student inventing a department.
 1. **The catalogue is imported, not typed.** `npm run catalogue:import`
    reads the Kuali course list (from the API, or a saved copy of it) and writes
    `data/departments.json` and `data/courses.json`. `scripts/build-seed.mjs`
-   turns them into `supabase/seed.sql`, as before.
+   turns them into `supabase/seed.sql`, as before. *Amended 2026-12-06
+   (BUG-30, #200):* the seed only reaches a
+   local or CI database, so the departments and the courses also each go in
+   a migration (`*_s9_closed_departments.sql`, `*_s9_catalogue_courses.sql`;
+   the second was missed at first, BUG-30).
 2. **Departments are a closed list, enforced by the database.** The
    migration inserts all 166 departments itself (hosted projects never get the
    seed automatically), drops the `departments_insert` policy and revokes
