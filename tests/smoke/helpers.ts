@@ -96,7 +96,7 @@ export async function choosePlace(page: Page): Promise<void> {
 
   // Places Autocomplete (New): type a campus building and pick a suggestion.
   // Scope to the picker's listbox — bare getByRole("option") also matches
-  // hidden <option>s in Department / other <select>s on the same form.
+  // hidden <option>s in other <select>s on the same form.
   //
   // On GitHub-hosted runners, Autocomplete against staging consistently
   // returns no options (Deploy #10–#12), and retrying burns the 90s test

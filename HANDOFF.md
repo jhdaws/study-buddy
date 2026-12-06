@@ -71,6 +71,37 @@ spends its first hour rediscovering the same dead end.
 
 ---
 
+## 2026-12-06 · Main's Deploy is red: staging smoke still used the old Department field (BUG-29)
+
+**Branch:** `s5-ui-fixes` (PR #197, at Jack's request) · **Commits made:** one, cherry-picked from claude/project-thread-ybp0ne
+
+### What changed
+- `tests/smoke/staging.spec.ts` — "create session" types "CS 3251" into the course box instead of Department + Course number, which #199 removed.
+- `docs/bug_database.md` — BUG-29.
+
+### Things the next agent should be careful about
+- `CI` on main was green throughout; only `Deploy` -> `smoke / smoke` was red (291fc11 and a46c0a9). `tests/smoke/` runs only after a staging deploy, never on a PR, so a form change must update it by hand alongside `tests/e2e/`.
+- Until #197 merges and a Deploy run goes green, no main commit after #199 has a green "staging smoke" status, so the release gate refuses `v1.0.0-rc1` on them.
+- Hosted projects have the closed department list (migration) but not the catalogue's course titles (seed only), so the course box on staging and production offers only courses someone has already used. Not decided whether that is intended.
+
+## 2026-12-04 · UI fixes PR, first fix: map pin popups unreadable (BUG-28)
+
+**Branch:** `s5-ui-fixes` · **Commits made:** see the PR (one commit)
+
+### What changed
+- `src/components/CspNonceStyle.tsx` (new), `src/app/layout.tsx` — the `<style nonce>` carrier keeps the nonce the document was served with. Before, `router.refresh()` and revalidating Server Actions re-rendered the layout with a fresh request nonce the document's CSP does not allow; Google copied it and every Maps style was refused, so the info window drew as bare text over the map
+- `src/components/SessionMap.tsx` — popup content paints its own white background (fallback if Google's CSS is ever refused)
+- `src/lib/session-map.ts` — sessions within 25 m (`SAME_SPOT_METERS`) share a pin, anchored at the soonest one
+- BUG-28, AI log row, `security-headers.ts` comment, unit/component tests, CSP e2e journey now refreshes and checks the nonce
+
+### Decided in conversation, not yet written down
+- Jack wants ONE PR that collects several UI fixes over time (`s5-ui-fixes`). Add later UI fixes to this branch rather than opening new PRs, until Jack says otherwise.
+
+### Things the next agent should be careful about
+- Verified: unit 1150/1150, lint (0 errors), typecheck, build; a production build (`next start`, fake Supabase env) keeps the carrier's nonce equal to the document CSP after `router.refresh()`. Production today changes it (checked in the browser on /login).
+- NOT verified: the real map popup with Google's CSS, because there is no Maps key here. Check on staging or a Vercel preview after merge: sign in, open Map, tap a pin, expect Google's white card with a close button.
+- e2e and db were not run here (CI runs them). The new e2e step uses `window.next.router`, an internal of Next.
+- Dev never shows this bug: dev's CSP allows `'unsafe-inline'` styles.
 ## 2026-12-04 · #142: end-to-end test that signed-out Realtime listeners get no roster ids
 
 **Branch:** `s5-us-23-anon-realtime-test` · **Commits made:** see the PR

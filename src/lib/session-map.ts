@@ -3,18 +3,22 @@
 // unit tested here (session-map.test.ts) without Google, and the component
 // is left with nothing to decide.
 //
-// ONE PIN PER PLACE, NOT PER SESSION. Two sessions at the same `locations`
+// ONE PIN PER SPOT, NOT PER SESSION. Two sessions at the same `locations`
 // row have exactly the same coordinates, so two markers would sit on top of
 // each other and only the top one could ever be tapped. Central Library will
 // often have several. Sessions at one spot share a pin, and its info window
 // lists every one of them; a place with a single session is the ordinary
-// one-marker-per-session case.
+// one-marker-per-session case. A "spot" is everything within SAME_SPOT_METERS
+// of a pin's soonest session, not only identical coordinates: two `locations`
+// rows for one building (Google's "Starbucks" and the host's "Starbucks
+// Coffee Company", or a building and a room in it) sit a few metres apart,
+// and a 44 px marker covers far more than that at any zoom the map offers.
 //
 // Times are campus time and seats are derived exactly as the list shows them
 // (src/lib/format.ts), so the map and the list never disagree.
 
 import { formatCourseCode, formatSeatsLeft, formatSessionTime } from "@/lib/format";
-import { isValidLatLng, type LatLng } from "@/lib/geo";
+import { distanceMeters, isValidLatLng, type LatLng } from "@/lib/geo";
 import type { SessionListItem } from "@/lib/sessions";
 
 // ---------------------------------------------------------------------------
@@ -82,6 +86,14 @@ export type SessionPin = {
 /** 5 decimal places of a degree is about 1.1 m of latitude. */
 const KEY_DECIMALS = 5;
 
+/**
+ * Sessions this close to a pin's soonest session share its pin. Big enough
+ * for two place rows in one building, small enough that neighbouring campus
+ * buildings (Featheringill to the Central Library is about 270 m) keep their
+ * own pins.
+ */
+export const SAME_SPOT_METERS = 25;
+
 function spotKey({ lat, lng }: LatLng): string {
   return `${lat.toFixed(KEY_DECIMALS)},${lng.toFixed(KEY_DECIMALS)}`;
 }
@@ -110,14 +122,18 @@ function pinTitle(label: string, sessions: SessionListItem[]): string {
  * returns one; this is the map's half of failing safe.
  */
 export function sessionPins(sessions: SessionListItem[], now: Date): SessionPin[] {
+  // Each spot is anchored at its soonest session: the list arrives soonest
+  // first, so a session joins the first spot near enough, and the pin, its
+  // key and its heading all come from that anchor.
   const spots = new Map<string, SessionListItem[]>();
   for (const session of sessions) {
     const position = { lat: session.lat, lng: session.lng };
     if (!isValidLatLng(position)) continue;
-    const key = spotKey(position);
-    const here = spots.get(key);
-    if (here) here.push(session);
-    else spots.set(key, [session]);
+    const near = [...spots.values()].find(
+      ([anchor]) => distanceMeters(anchor, position) <= SAME_SPOT_METERS,
+    );
+    if (near) near.push(session);
+    else spots.set(spotKey(position), [session]);
   }
 
   return [...spots].map(([key, here]) => {
