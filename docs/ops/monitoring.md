@@ -3,6 +3,14 @@
 What tells us production is broken, before a student does. Two pieces, both
 free, both off until someone with the accounts switches them on:
 
+**Status, 2026-12-07:** the uptime check works and caught the rollback
+drill's bad release (outage issue #207, opened 21:12:03 UTC, closed by a
+healthy run at 21:13:52 UTC). Sentry is not switched on for production:
+Vercel's Production environment has no `SENTRY_DSN` or
+`NEXT_PUBLIC_SENTRY_DSN` (checked 2026-12-07), so V7 (#153) stays open.
+GitHub ran the scheduled check only rarely on 12/7 (two scheduled runs, both
+skipped before `UPTIME_CHECK_ENABLED` was set); runs by hand always check.
+
 | | What it watches | Where it alerts | Code |
 | --- | --- | --- | --- |
 | **Uptime check** | `GET /api/health` on production, every 10 minutes: up, and the database answering | One GitHub issue labelled `outage` (emails everyone watching the repo), plus the team chat if a webhook is set. Closes itself when healthy again | `.github/workflows/uptime.yml` |

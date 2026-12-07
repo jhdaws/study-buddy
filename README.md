@@ -219,7 +219,12 @@ What we would do next, roughly in order:
 - **Check hosted auth settings in CI** (ADR 0009), so the dashboard and
   `supabase/config.toml` cannot drift apart.
 
-<mark>**PLACEHOLDER:** remove any item above that ships before 12/8 (US-10, US-13 and US-18 are planned for Sprint 5 and are not listed).</mark>
+- **Reminders that reach you outside the app.** US-10's reminder shows on
+  Home under "Starting soon"; an email or push notification would reach a
+  student who has not opened the app.
+- **Error tracking on production.** The Sentry code is in the app (V7), but
+  production has no Sentry key yet, so today the uptime check is our only
+  alert (`docs/ops/monitoring.md`).
 
 ## Two things settled before writing the database
 

@@ -134,6 +134,30 @@ the reviewer approves once. The steps are the composite action
 `.github/actions/push-migrations`. `deploy-db.yml` remains as a by-hand
 re-run from main. The decision above is unchanged.
 
+## Implementation note (after v1.0.0 and the rollback drill, 2026-12-07)
+
+The decision is unchanged. What running it taught us:
+
+- **Release tags and approval.** The repository is public, so GitHub
+  Environment approvals are available and we use them: every production
+  deploy waits in the `production` environment until a reviewer approves
+  (v1.0.0 on 2026-12-06 and v1.0.1 on 2026-12-07 were both approved there).
+  We did not add a tag-protection ruleset. Anyone with write access can push
+  a `v*` tag, but a tag deploys nothing unless `release-gate` finds the
+  commit on main, its "staging smoke" status green and `package.json`
+  matching the tag, and then a reviewer approves. A ruleset that limits who
+  may create `v*` tags would be a further step, not a replacement for the
+  gate.
+- **Instant Rollback pins production.** After a rollback, Vercel stops
+  moving the production domain to new `vercel deploy --prod` deployments
+  until one is promoted by hand (Vercel → Deployments → Promote). The fix
+  forward after the drill (v1.0.2) needs that Promote. `docs/ops/RUNBOOK.md`
+  has the steps.
+- **Monitoring.** The uptime check (`.github/workflows/uptime.yml`) is what
+  caught the drill's bad release: it opened outage issue #207. Sentry's
+  code is in the app, but production has no `SENTRY_DSN` yet (V7, #153, still
+  open), so the uptime check is the alert we rely on today.
+
 ## Revisit if
 
 - The grading of "the same image" turns out to need the image itself running

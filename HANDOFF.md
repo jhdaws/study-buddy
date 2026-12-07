@@ -71,6 +71,27 @@ spends its first hour rediscovering the same dead end.
 
 ---
 
+## 2026-12-07 · Sprint 5 audit: final docs, report and slides (D13)
+
+**Branch:** claude/project-thread-k5drqt · **Commits made:** see the PR
+
+### What changed
+- `docs/complexity.md` — re-measured on `ee509ad`: top five are PlacesPicker 41, SessionBrowser 31, CreateSessionForm 26, CourseBox 25, CodeStep 22; 638 functions, mean 3.1.
+- `docs/backlog.md` — end of Sprint 5: 190 of 198 hours (96%) on main/staging; 183 (92%) in production v1.0.0. Only US-14 not done. US-10 marked done.
+- `docs/tickets.md` — Sprint 5 rows that still said "PR open". V8's row left alone (#208 edits it).
+- ADR 0012 implementation note: approvals are in use, no tag ruleset, Promote after Instant Rollback, Sentry DSN not set.
+- `docs/ops/monitoring.md` status line, README Future work placeholder removed.
+
+### Open questions for the user
+- No GitHub Release exists yet (`gh api repos/jhdaws/study-buddy/releases` is empty). v1.0.0 needs one, from `/mnt/project-files/sprint5/release-notes-v1.0.0.md`; publishing waits for Jack.
+- v1.0.2 is merged (#209) but not tagged; production still serves v1.0.0 `b750dbf` (checked 21:53Z). After the tag deploys, someone must Promote it in Vercel.
+- No run yet shows a smoke failure blocking a promotion through `release-gate` (the course asks to show it once). A throwaway tag on a red-smoke commit (291fc11) would show it; it deploys nothing.
+- README grader accounts and user-guide screenshots are still placeholders.
+
+### Things the next agent should be careful about
+- The report and slides live in Google Drive, not the repo. Never link them from the repo.
+- The cloud proxy blocks `repos/.../environments` and `actions/variables`; approvals are readable at `actions/runs/{id}/approvals`.
+
 ## 2026-12-06 · v1.0.0 is live; the production health check raced the alias (BUG-31)
 
 **Branch:** claude/project-thread-hq5w3w · **Commits made:** see the PR

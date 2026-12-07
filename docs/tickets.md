@@ -19,24 +19,24 @@ documentation ticket (D8 to D13). The Must-have (P0) story issues carry the
 | --- | --- | --- | --- | --- |
 | V1 | Multi-stage Dockerfile; image built on PRs, pushed to GHCR on merge | Nate | #147 | 11/20 |
 | V2 | `docker-compose.yml`: one command runs the whole system | Nate | #148 | 11/20 |
-| V3 | Staging and production on Vercel via Actions, approval gate (closes W10, #54) — merged (#177); staging live since 2026-11-30, production path not yet run | Jack | #149 | 12/1 |
+| V3 | Staging and production on Vercel via Actions, approval gate (closes W10, #54) — merged (#177, #189, #203); staging live since 2026-11-30; production deployed by tag `v1.0.0` on 2026-12-06 after approval | Jack | #149 | 12/1 |
 | V4 | Three smoke tests against staging that block promotion — Playwright in `tests/smoke/`, wired in `smoke-tests.yml` — merged (#191, Nate) | Nate | #150 | 12/1 |
 | V5 | `/api/health`: version, commit SHA, database reachable | Moses | #151 | 12/1 |
 | V6 | Structured logs with request ID and level | Moses | #152 | 12/1 |
 | V7 | Sentry and an uptime alert on production | Moses | #153 | 12/6 |
 | V8 | Rollback drill done 2026-12-07 (1 min 39 s); fix-forward `v1.0.2-remove-drill` removes `/rollback-drill` | Tapan | #154 | 12/8 |
-| V9 | CHANGELOG, v1.0.0-rc1, v1.0.0 GitHub Release — part 1 (CHANGELOG, version `1.0.0-rc1`, `docs/ops/release-checklist.md`) PR open, `s5-v9-changelog` | Jack | #155 | 12/6, 12/8 |
+| V9 | CHANGELOG, v1.0.0-rc1, v1.0.0 GitHub Release — CHANGELOG and checklist merged (#179), `v1.0.0-rc1` tagged on `c14625d` and `v1.0.0` on `b750dbf` (#202), both 2026-12-06. The GitHub Release for v1.0.0 is drafted, not yet published | Jack | #155 | 12/6, 12/8 |
 | P5 | US-18 report a chat message | Moses | #156 | 12/6 |
 | S11 | US-13 remove an attendee — merged (#188, also BUG-24/25/26); in v1.0.0 | Nate | #157 | 12/6 |
 | S11b | US-13 follow-up: a host can allow a removed student back — merged (#195) on 12/6 after the freeze, by team decision; not in v1.0.0, ships in the next release | Nate | #157 | 12/6 |
-| N2 | US-10 reminders — PR open, `n2-us-10-reminders` | Tapan | #158 | 12/6 |
-| S12 | US-14 ratings (stretch) | Tapan | #159 | 12/6 |
+| N2 | US-10 reminders — merged (#193, also BUG-27); in v1.0.0 | Tapan | #158 | 12/6 |
+| S12 | US-14 ratings (stretch) — not started; out of 1.0, in README "Future work" | Tapan | #159 | 12/6 |
 | S13 | US-12 sessions near me (stretch) — merged (#204) on 12/6 after the freeze, by team decision; not in v1.0.0, ships in the next release | Nate | #160 | 12/6 |
 | D8 | Hosting ADR and deployment diagram | Jack | #161 | 11/20 |
 | D9 | `docs/ops/RUNBOOK.md` — merged (#178) | Jack | #162 | 12/6 |
-| D10 | README a stranger can follow — merged (#180); grader accounts and screenshots are placeholders | Jack | #163 | 12/8 |
-| D11 | Release pipeline stage diagram — PR #181 open, `s5-d11-pipeline-diagram`, with the report's screenshot list | Jack | #164 | 12/8 |
-| D12 | Five most complex functions | Moses | #165 | 12/8 |
+| D10 | README a stranger can follow — merged (#180); grader accounts and user-guide screenshots are still placeholders | Jack | #163 | 12/8 |
+| D11 | Release pipeline stage diagram — merged (#181), with the report's screenshot list | Jack | #164 | 12/8 |
+| D12 | Five most complex functions — merged (#186); re-measured on `ee509ad` for the report | Moses | #165 | 12/8 |
 | D13 | Sprint 5 report and AI log | Jack | #166 | 12/8 |
 | D14 | Release video | Moses | #167 | 12/8 |
 | D15 | Final slides and presentation | Everyone | #168 | 12/8 |
