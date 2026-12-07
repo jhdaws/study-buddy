@@ -524,7 +524,8 @@ describe("<SessionBrowser> near me (US-12)", () => {
       fail({ code } as GeolocationPositionError),
     );
   }
-  const chip = () => screen.getByRole("button", { name: /near me|finding you/i });
+  const chip = () => screen.getByRole("button", { name: "Near me" });
+  const privacyLine = () => screen.getByText("Your location stays on your device.");
   const topics = () =>
     screen.queryAllByRole("article").map((card) => within(card).getByText(/ session$/).textContent);
 
@@ -540,7 +541,10 @@ describe("<SessionBrowser> near me (US-12)", () => {
     render(<SessionBrowser sessions={list} now={now} />);
     expect(getCurrentPosition).not.toHaveBeenCalled();
     expect(chip().getAttribute("aria-pressed")).toBe("false");
-    expect(screen.getByText("Your location stays on your device.")).toBeTruthy();
+    // The privacy line describes the chip, but is only on screen once asked.
+    expect(chip().getAttribute("aria-describedby")).toBe(privacyLine().id);
+    expect(privacyLine().closest(".sr-only")).not.toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("");
   });
 
   it("sorts nearest first with a distance on each card, unknown places last", () => {
@@ -565,6 +569,9 @@ describe("<SessionBrowser> near me (US-12)", () => {
     expect(plain(second.textContent)).toMatch(/\d+\.\d mi away/);
     expect(plain(third.textContent)).not.toContain("away");
     expect(screen.getByRole("heading", { name: /nearest first/i })).toBeTruthy();
+    // Announced once, and the privacy line is now on screen.
+    expect(screen.getByRole("status").textContent).toBe("Sorted nearest first.");
+    expect(privacyLine().closest(".sr-only")).toBeNull();
   });
 
   it("goes back to the day order when tapped again", () => {
@@ -640,8 +647,9 @@ describe("<SessionBrowser> near me (US-12)", () => {
     render(<SessionBrowser sessions={list} now={now} />);
     fireEvent.click(chip());
 
-    expect(screen.getByRole("status").textContent).toMatch(/finding your location/i);
+    expect(screen.getByRole("status").textContent).toBe("Finding your location…");
     expect(chip().getAttribute("aria-busy")).toBe("true");
+    expect(privacyLine().closest(".sr-only")).toBeNull();
     fireEvent.click(chip());
     expect(getCurrentPosition).toHaveBeenCalledTimes(1);
     expect(topics()).toEqual(["Nowhere session", "Stadium session", "Library session"]);
@@ -658,5 +666,15 @@ describe("<SessionBrowser> near me (US-12)", () => {
     expect(router.push).not.toHaveBeenCalled();
     expect(fetchSpy).not.toHaveBeenCalled();
   });
-});
 
+  it("is not offered on the map, where a sort would change nothing", () => {
+    replaceState(null, "", "/sessions?view=map");
+    render(<SessionBrowser sessions={list} now={now} />);
+
+    expect(screen.queryByRole("button", { name: "Near me" })).toBeNull();
+    expect(screen.queryByText("Your location stays on your device.")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "List" }));
+    expect(chip()).toBeTruthy();
+  });
+});

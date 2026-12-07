@@ -161,6 +161,7 @@ export default function SessionBrowser({
   const [nearMe, setNearMe] = useState<NearMe>({ status: "off" });
   const searchId = useId();
   const courseBoxId = useId();
+  const nearMeHintId = useId();
   const searchParams = useSearchParams();
   const router = useRouter();
   const view = sessionView(searchParams.get(VIEW_PARAM));
@@ -197,6 +198,13 @@ export default function SessionBrowser({
 
   // Asks for the position on the tap, once, never on load. A second tap while
   // it is pending does nothing; a tap while it is on turns it off.
+  const nearMeStatus =
+    nearMe.status === "locating"
+      ? "Finding your location…"
+      : nearMe.status === "on"
+        ? "Sorted nearest first."
+        : "";
+
   const toggleNearMe = () => {
     if (nearMe.status === "locating") return;
     if (nearMe.status === "on") {
@@ -365,27 +373,42 @@ export default function SessionBrowser({
           >
             Has seats
           </button>
-          <button
-            type="button"
-            aria-pressed={nearMe.status === "on"}
-            aria-busy={nearMe.status === "locating"}
-            onClick={toggleNearMe}
-            className={nearMe.status === "on" ? CHIP_ON : CHIP_OFF}
-          >
-            <Icon name="pin" className="size-4" />
-            {nearMe.status === "locating" ? "Finding you…" : "Near me"}
-          </button>
+          {/* List only: the map shows every pin wherever it is, so a sort
+              has nothing to change there. */}
+          {view === "list" && (
+            <button
+              type="button"
+              aria-pressed={nearMe.status === "on"}
+              aria-busy={nearMe.status === "locating"}
+              aria-describedby={nearMeHintId}
+              onClick={toggleNearMe}
+              className={nearMe.status === "on" ? CHIP_ON : CHIP_OFF}
+            >
+              <Icon name="pin" className="size-4" />
+              Near me
+            </button>
+          )}
         </div>
-        <p className="text-sm text-ink-2">Your location stays on your device.</p>
-        {nearMe.status === "locating" && (
-          <p role="status" className="text-sm text-ink-2">
-            Finding your location…
-          </p>
-        )}
-        {nearMe.status === "failed" && (
-          <p role="alert" className={FIELD_ERROR}>
-            {nearMe.message}
-          </p>
+        {view === "list" && (
+          <>
+            {/* One live region for the whole flow, always present so screen
+                readers announce "Finding…" and then the result. */}
+            <p role="status" className="sr-only">
+              {nearMeStatus}
+            </p>
+            {/* The privacy line is the chip's description for screen readers
+                at all times, and on screen only once the student has asked,
+                to keep the filter area short on a phone. */}
+            <p className={nearMeStatus ? "text-sm text-ink-2" : "sr-only"}>
+              {nearMeStatus && <span aria-hidden>{nearMeStatus} </span>}
+              <span id={nearMeHintId}>Your location stays on your device.</span>
+            </p>
+            {nearMe.status === "failed" && (
+              <p role="alert" className={FIELD_ERROR}>
+                {nearMe.message}
+              </p>
+            )}
+          </>
         )}
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <p aria-live="polite" className="text-sm text-ink-2">

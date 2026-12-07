@@ -77,10 +77,11 @@ describe("formatDistance", () => {
     expect(formatDistance(0)).toBe("10 m");
     expect(formatDistance(4)).toBe("10 m");
     expect(formatDistance(246)).toBe("250 m");
-    expect(formatDistance(299)).toBe("300 m");
+    expect(formatDistance(294)).toBe("290 m");
   });
 
-  it("switches to miles from 300 m, to one decimal", () => {
+  it("switches to miles once the rounded distance reaches 300 m, to one decimal", () => {
+    expect(formatDistance(295)).toBe("0.2 mi");
     expect(formatDistance(300)).toBe("0.2 mi");
     expect(formatDistance(483)).toBe("0.3 mi");
     expect(formatDistance(1609.344)).toBe("1.0 mi");

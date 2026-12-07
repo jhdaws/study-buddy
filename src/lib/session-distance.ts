@@ -49,11 +49,13 @@ const METRES_PER_MILE = 1609.344;
  * "250 m" or "0.6 mi". Metres are rounded to the nearest 10 (a GPS fix is not
  * better than that indoors) and never shown below "10 m"; miles to one
  * decimal, never below "0.2 mi" because the metres branch covers shorter
- * walks. Unknown or negative distances give an empty string, so a caller can
- * show nothing.
+ * walks. The unit is chosen after rounding, so nothing reads "300 m": 295 m
+ * is "0.2 mi", like 300 m. Unknown or negative distances give an empty
+ * string, so a caller can show nothing.
  */
 export function formatDistance(meters: number | null): string {
   if (meters === null || !Number.isFinite(meters) || meters < 0) return "";
-  if (meters < METRES_UNTIL) return `${Math.max(10, Math.round(meters / 10) * 10)} m`;
+  const rounded = Math.max(10, Math.round(meters / 10) * 10);
+  if (rounded < METRES_UNTIL) return `${rounded} m`;
   return `${(meters / METRES_PER_MILE).toFixed(1)} mi`;
 }
