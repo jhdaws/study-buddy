@@ -13,6 +13,12 @@ version is a `v*` tag that `deploy.yml` deployed (`docs/ops/RUNBOOK.md`).
 
 ## [Unreleased]
 
+### Fixed
+
+- If Google Maps fails while drawing the map, only the map says "Map
+  unavailable"; the rest of the page keeps working. Before, the whole
+  session list could be replaced by "This page couldn't load" (US-03, BUG-33).
+
 ## [1.0.2] - 2026-12-07
 
 Fix-forward after the Sprint 5 rollback drill (V8, #154). Same as 1.0.1

@@ -34,6 +34,10 @@
  * - If Google refuses the key (gm_authFailure: wrong referrer, API off,
  *   billing) or the script fails to load, this swaps itself for
  *   <MapUnavailable>: never Google's grey error box, never its text.
+ * - If the Maps API throws while the map is drawn, <MapErrorBoundary> shows
+ *   the same <MapUnavailable>, so only the map is lost, not the page
+ *   (BUG-33). A refused key does that too: Google then throws when a marker
+ *   is added to the map, which can happen before gm_authFailure is called.
  *
  * Map ID: NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID, else Google's DEMO_MAP_ID
  * (googleMapsMapId(), src/lib/env.ts). Advanced Markers need one.
@@ -49,6 +53,7 @@ import {
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
+import MapErrorBoundary from "@/components/MapErrorBoundary";
 import MapUnavailable from "@/components/MapUnavailable";
 import { SeatsLabel } from "@/components/SessionCard";
 import { LINK, MAP_HEIGHT, PANEL } from "@/components/ui/styles";
@@ -95,41 +100,43 @@ export default function SessionMap({ sessions, now, apiKey, onShowList }: Sessio
     };
   }, []);
 
-  if (failed) {
-    return <MapUnavailable reason="load_failed" onShowList={onShowList} />;
-  }
+  const unavailable = <MapUnavailable reason="load_failed" onShowList={onShowList} />;
+  if (failed) return unavailable;
 
   return (
-    <section aria-label="Map of study sessions" className={`${PANEL} overflow-hidden`}>
-      <APIProvider apiKey={apiKey} onError={() => setFailed(true)}>
-        <div className={`${MAP_HEIGHT} w-full`}>
-          <GoogleMap
-            mapId={googleMapsMapId()}
-            defaultCenter={CAMPUS_CENTER}
-            defaultZoom={CAMPUS_ZOOM}
-            disableDefaultUI
-            zoomControl
-            // Google's own places would open Google's own info windows.
-            clickableIcons={false}
-            onClick={() => setOpenKey(null)}
-            className="size-full"
-          >
-            {pins.map((pin) => (
-              <PinMarker
-                key={pin.key}
-                pin={pin}
-                open={pin.key === openKey}
-                onOpen={() => setOpenKey(pin.key)}
-                // Only if it is still this pin's: opening another pin unmounts
-                // this one's window, which may report a close of its own.
-                onClose={() => setOpenKey((key) => (key === pin.key ? null : key))}
-              />
-            ))}
-          </GoogleMap>
-        </div>
-      </APIProvider>
-      <Legend />
-    </section>
+    // Anything Google throws while the map draws stays in here (BUG-33).
+    <MapErrorBoundary fallback={unavailable}>
+      <section aria-label="Map of study sessions" className={`${PANEL} overflow-hidden`}>
+        <APIProvider apiKey={apiKey} onError={() => setFailed(true)}>
+          <div className={`${MAP_HEIGHT} w-full`}>
+            <GoogleMap
+              mapId={googleMapsMapId()}
+              defaultCenter={CAMPUS_CENTER}
+              defaultZoom={CAMPUS_ZOOM}
+              disableDefaultUI
+              zoomControl
+              // Google's own places would open Google's own info windows.
+              clickableIcons={false}
+              onClick={() => setOpenKey(null)}
+              className="size-full"
+            >
+              {pins.map((pin) => (
+                <PinMarker
+                  key={pin.key}
+                  pin={pin}
+                  open={pin.key === openKey}
+                  onOpen={() => setOpenKey(pin.key)}
+                  // Only if it is still this pin's: opening another pin unmounts
+                  // this one's window, which may report a close of its own.
+                  onClose={() => setOpenKey((key) => (key === pin.key ? null : key))}
+                />
+              ))}
+            </GoogleMap>
+          </div>
+        </APIProvider>
+        <Legend />
+      </section>
+    </MapErrorBoundary>
   );
 }
 

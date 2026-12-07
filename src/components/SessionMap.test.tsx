@@ -1,9 +1,10 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { forwardRef, type ReactNode } from "react";
+import { forwardRef, useEffect, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CAMPUS_CENTER, DEMO_MAP_ID } from "@/lib/env";
 import { mapUnavailableMessage } from "@/lib/errors";
+import { reportClientError } from "@/lib/monitoring-client";
 import type { SessionListItem } from "@/lib/sessions";
 
 import SessionMap from "./SessionMap";
@@ -17,7 +18,11 @@ import SessionMap from "./SessionMap";
 const google = vi.hoisted(() => ({
   apiKey: null as string | null,
   onError: null as ((error: unknown) => void) | null,
+  /** What Google throws from a marker's effect on a host the key refuses (BUG-33). */
+  markerThrows: null as Error | null,
 }));
+
+vi.mock("@/lib/monitoring-client", () => ({ reportClientError: vi.fn() }));
 
 vi.mock("@vis.gl/react-google-maps", () => ({
   APIProvider: ({
@@ -68,6 +73,11 @@ vi.mock("@vis.gl/react-google-maps", () => ({
       children: ReactNode;
     }
   >(function AdvancedMarker({ title, position, zIndex, onClick, children }, ref) {
+    // @vis.gl adds the marker to the map in an effect, which is where Google
+    // throws once it has refused the key.
+    useEffect(() => {
+      if (google.markerThrows) throw google.markerThrows;
+    }, []);
     return (
       <button
         ref={ref}
@@ -105,6 +115,9 @@ vi.mock("@vis.gl/react-google-maps", () => ({
 afterEach(() => {
   cleanup();
   vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+  vi.mocked(reportClientError).mockClear();
+  google.markerThrows = null;
   delete window.gm_authFailure;
 });
 
@@ -305,6 +318,24 @@ describe("<SessionMap> when Google fails", () => {
 
     expect(screen.getByRole("heading", { name: "Map unavailable" })).toBeTruthy();
     expect(screen.queryByText(/ERR_INTERNET/)).toBeNull();
+  });
+
+  it("keeps a throw from Google inside the map: the page stays, the map says unavailable (BUG-33)", () => {
+    // What Google throws when a marker is added to a map whose key it refused.
+    const thrown = new TypeError("Cannot read properties of undefined (reading 'getRootNode')");
+    google.markerThrows = thrown;
+    // React logs every error a boundary catches; keep the test output clean.
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const onShowList = renderMap();
+
+    expect(screen.queryByRole("region", { name: "Map of study sessions" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Map unavailable" })).toBeTruthy();
+    expect(screen.getByText(mapUnavailableMessage("load_failed"))).toBeTruthy();
+    expect(screen.queryByText(/getRootNode/)).toBeNull();
+    expect(reportClientError).toHaveBeenCalledWith(thrown);
+    fireEvent.click(screen.getByRole("button", { name: "Show the list" }));
+    expect(onShowList).toHaveBeenCalledOnce();
   });
 
   it("passes a refused key on to any handler already there, and restores it when gone", () => {
