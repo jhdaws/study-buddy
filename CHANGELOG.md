@@ -13,6 +13,11 @@ version is a `v*` tag that `deploy.yml` deployed (`docs/ops/RUNBOOK.md`).
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-07
+
+Deliberately broken for the Sprint 5 rollback drill (V8, #154). Roll back to
+v1.0.0; do not leave this version on production.
+
 ### Added
 
 - A host can allow a removed student back into their session: removed
@@ -23,6 +28,16 @@ version is a `v*` tag that `deploy.yml` deployed (`docs/ops/RUNBOOK.md`).
   ("250 m", "0.6 mi"). Tap it again to go back to the day order. It works with
   search and the other chips, and your location stays on your device: it is
   never sent to the server or saved (US-12, #160).
+
+### Changed
+
+- Visiting `/rollback-drill` always answers HTTP 500, so the uptime check can
+  detect this release. Removed in the fix-forward after the drill (#154).
+
+### Fixed
+
+- The production deploy's health check waits for the alias to move before it
+  reads `/api/health` (BUG-31, #203).
 
 ## [1.0.0] - 2026-12-06
 
@@ -125,7 +140,8 @@ End of Sprint 3 (tag `sprint3`).
 End of Sprint 2: the project skeleton, database schema and starter course
 data (#1–#6, #26–#29). Nothing a student could use yet.
 
-[Unreleased]: https://github.com/jhdaws/study-buddy/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/jhdaws/study-buddy/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/jhdaws/study-buddy/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/jhdaws/study-buddy/compare/3d3e100...v1.0.0
 [0.3.0]: https://github.com/jhdaws/study-buddy/compare/sprint3...3d3e100
 [0.2.0]: https://github.com/jhdaws/study-buddy/tree/sprint3
