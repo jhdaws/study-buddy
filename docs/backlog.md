@@ -36,7 +36,9 @@ message does not exist yet). Sprint 3 ended at 79 hours (40%).
 Not done at the end of Sprint 4: US-10 reminders, US-12 filter by campus
 zone (no zone data since ADR 0008 dropped the building list, so it needs
 rethinking), US-13 remove an attendee, US-14 ratings, and the message half of
-US-18. Since then, in Sprint 5: the message half of US-18 (P5, #156).
+US-18. Since then, in Sprint 5: the message half of US-18 (P5, #156), US-13
+remove an attendee (#188), and, merged after the v1.0.0 tag by team decision,
+US-13's undo (#195) and US-12 as "sessions near me" (#204).
 
 | ID | Pri | Status | Story | Est |
 | --- | --- | --- | --- | --- |
@@ -51,9 +53,9 @@ US-18. Since then, in Sprint 5: the message half of US-18 (P5, #156).
 | US-08 | P1 | ✅ | As an attendee, I want to leave a session, so that my seat opens up for someone else. *(S5: the database function and server action exist; no button yet — S6.)* | 4 |
 | US-09 | P1 | ✅ | As a host, I want to edit or cancel my session, so that attendees always see the correct time and place. | 9 |
 | US-11 | P1 | ✅ | As a new user, I want to fill in my academic profile (major, minor, year, current courses), so that others have context before joining. | 6 |
-| US-12 | P1 | 🚧 | As a student searching, I want to see sessions near me, nearest first. *(Reworked from "by building or campus zone": ADR 0008 left no zone data, so it sorts by distance from the student's location. Stretch, #160.)* | 7 |
+| US-12 | P1 | ✅ | As a student searching, I want to see sessions near me, nearest first. *(Reworked from "by building or campus zone": ADR 0008 left no zone data, so it sorts by distance from the student's location. Stretch, #160; merged #204 after v1.0.0, ships in the next release.)* | 7 |
 | US-10 | P2 | ⬜ | As a student who joined a session, I want a reminder 30 minutes before it starts. | 8 |
-| US-13 | P2 | 🚧 | As a host, I want to remove a disruptive attendee. | 11 |
+| US-13 | P2 | ✅ | As a host, I want to remove a disruptive attendee. *(Remove: #188, in v1.0.0. Allow back (undo): #195, after v1.0.0.)* | 11 |
 | US-14 | P2 | ⬜ | As a student who just finished a session, I want to rate the session and host. | 8 |
 | US-18 | **P2** | ✅ | As a student, I want to report an inappropriate user or message. | 6 |
 | US-15 | P3 | ✅ | As a returning user, I want to see past sessions I've attended, so I can rejoin groups that worked well. | 5 |

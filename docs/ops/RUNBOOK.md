@@ -211,6 +211,15 @@ reversible and has no data depending on it yet (an empty new column).
   deployed, so the old app keeps running. Do not re-run blindly. Read the
   error, fix forward with a new migration ("A migration already ran"), and
   merge it.
+- **Re-running an older commit's Deploy run fails at "Show what will be
+  applied".** The log says "Remote migration versions not found in local
+  migrations directory" and suggests `supabase migration repair`. It means
+  the database has a migration the older commit does not have, so the
+  pipeline refuses to deploy it; nothing is deployed and the current app
+  keeps running. Seen on 12/6, re-running rc1's (`c14625d`) staging deploy
+  after #195's migration had reached staging. Do not repair the history by
+  hand to force it through: to put an older app back, use Instant Rollback
+  ("Roll back"), which does not touch the database.
 - **Staging and production on the same database by mistake.** SEC-08 again.
   After changing any Vercel variable, check that Preview holds the staging
   project's URL and Production holds production's.
