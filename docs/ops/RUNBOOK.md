@@ -258,3 +258,8 @@ Performed 2026-12-07. Tag `v1.0.1` (#206), Instant Rollback to `v1.0.0`.
   next `vercel deploy --prod` until that deployment is **Promoted** (see
   step 4 under "The app" above). Remove `/rollback-drill` in the
   fix-forward release (`v1.0.2`).
+- **GitHub can show a red X on `main` after Promote.** The `v1.0.2` production
+  job built and was approved, but Instant Rollback had stopped auto-assign of
+  the production domain, so "Production answers" kept seeing `v1.0.0` and
+  failed. After Promote, production served 1.0.2; the failed check-run stayed
+  attached to the commit SHA. CI and staging smoke for that commit were green.

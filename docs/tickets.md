@@ -24,7 +24,7 @@ documentation ticket (D8 to D13). The Must-have (P0) story issues carry the
 | V5 | `/api/health`: version, commit SHA, database reachable | Moses | #151 | 12/1 |
 | V6 | Structured logs with request ID and level | Moses | #152 | 12/1 |
 | V7 | Sentry and an uptime alert on production | Moses | #153 | 12/6 |
-| V8 | Rollback drill (bad v1.0.1, detect, roll back, time it) — done 2026-12-07; recovery 1 min 39 s; remove `/rollback-drill` in v1.0.2 | Tapan | #154 | 12/8 |
+| V8 | Rollback drill done 2026-12-07 (1 min 39 s); RUNBOOK filled (#208); fix-forward v1.0.2 merged (#209) | Tapan | #154 | 12/8 |
 | V9 | CHANGELOG, v1.0.0-rc1, v1.0.0 GitHub Release — part 1 (CHANGELOG, version `1.0.0-rc1`, `docs/ops/release-checklist.md`) PR open, `s5-v9-changelog` | Jack | #155 | 12/6, 12/8 |
 | P5 | US-18 report a chat message | Moses | #156 | 12/6 |
 | S11 | US-13 remove an attendee — merged (#188, also BUG-24/25/26); in v1.0.0 | Nate | #157 | 12/6 |
