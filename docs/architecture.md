@@ -424,8 +424,10 @@ bypass it.
 **Browsing sessions (US-03, US-06, US-12).** A Server Component loads open,
 not-yet-ended sessions with their seat counts and renders on the server.
 Filtering by course happens client-side over the loaded set —
-fine at our scale, and it avoids a round trip per keystroke. (Filtering by
-campus zone, US-12, needs rethinking now that there is no building list.) The map is loaded
+fine at our scale, and it avoids a round trip per keystroke. US-12 ("near
+me", #160) sorts that same loaded list by distance from the student's
+browser location, in the browser only: there is no building list to filter
+by zone, and the position is never sent to the server. The map is loaded
 client-side only, since the Maps SDK needs a browser.
 
 **Joining and chatting (US-04, US-05).** Join goes through the server action

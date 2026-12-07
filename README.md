@@ -208,8 +208,8 @@ AI, are in [`CLAUDE.md`](./CLAUDE.md).
 
 What we would do next, roughly in order:
 
-- **Sessions near me** (US-12): filter by distance instead of the campus
-  zones the old building list would have given us.
+- **More "near me"** (US-12 follow-up): the list sorts by distance (#160);
+  next would be a "within 0.5 mi" filter and centring the map on the student.
 - **Ratings** (US-14): rate a session and its host afterwards.
 - **A phone app.** An Expo app was started (#146) but not merged.
 - **Serve the Docker image in production** instead of rebuilding on Vercel,

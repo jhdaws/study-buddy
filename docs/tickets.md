@@ -31,7 +31,7 @@ documentation ticket (D8 to D13). The Must-have (P0) story issues carry the
 | S11b | US-13 follow-up: a host can allow a removed student back — PR open, `s11-undo-remove-attendee` (post-freeze; the team decides whether it ships before or after v1.0.0) | Nate | #157 | 12/6 |
 | N2 | US-10 reminders — PR open, `n2-us-10-reminders` | Tapan | #158 | 12/6 |
 | S12 | US-14 ratings (stretch) | Tapan | #159 | 12/6 |
-| S13 | US-12 sessions near me (stretch) | Nate | #160 | 12/6 |
+| S13 | US-12 sessions near me (stretch) — PR open, `s13-us-12-near-me` (post-freeze, by team decision) | Nate | #160 | 12/6 |
 | D8 | Hosting ADR and deployment diagram | Jack | #161 | 11/20 |
 | D9 | `docs/ops/RUNBOOK.md` — merged (#178) | Jack | #162 | 12/6 |
 | D10 | README a stranger can follow — merged (#180); grader accounts and screenshots are placeholders | Jack | #163 | 12/8 |
@@ -486,7 +486,7 @@ IDs are assigned when a ticket is scheduled.
 | Session detail page | US-04, US-05, US-23 | Roster, join button, chat |
 | Messages and chat | US-05 | Attendees only; read-only a week after the session ends, enforced in RLS; Realtime; US-05b test |
 | Study requests | US-16 | Poster-set time range. **P0 in the backlog** — deferred, not deprioritised |
-| Filters | US-06, US-12 | Course filter; the campus-zone filter needs rethinking without a building list |
+| Filters | US-06, US-12 | Course filter; US-12 became "sort by distance" because there is no building list (#160) |
 | Account deletion | US-24 | The anonymising behaviour decided above |
 | Accessibility pass | TASK-04 | Keyboard and screen reader over the core flows |
 | Safety group | US-18, US-22, US-23 | Land all three before any public launch |

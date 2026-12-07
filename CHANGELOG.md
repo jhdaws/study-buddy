@@ -18,6 +18,11 @@ version is a `v*` tag that `deploy.yml` deployed (`docs/ops/RUNBOOK.md`).
 - A host can allow a removed student back into their session: removed
   students are listed under "Removed" with an "Allow back" button, and
   allowing someone back lets them join again (US-13, #195).
+- A **Near me** chip on the session list: tap it, allow your browser to share
+  your location, and sessions are listed nearest first with how far each is
+  ("250 m", "0.6 mi"). Tap it again to go back to the day order. It works with
+  search and the other chips, and your location stays on your device: it is
+  never sent to the server or saved (US-12, #160).
 
 ## [1.0.0] - 2026-12-06
 
