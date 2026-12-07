@@ -237,12 +237,15 @@ Performed 2026-12-07. Tag `v1.0.1` (#206), Instant Rollback to `v1.0.0`.
   (`src/app/rollback-drill/route.ts`). Not linked in the UI; smoke and e2e
   did not hit it, so staging stayed green. Production `/api/health` still
   reported 1.0.1 / `4193811`.
-- **How it was noticed:** the Uptime workflow, pointed at
-  `https://study-buddy-jdaws.vercel.app/rollback-drill` (Actions run
+- **How it was noticed:** Uptime was started **by hand** (Actions → Uptime →
+  Run workflow) with `target` set to
+  `https://study-buddy-jdaws.vercel.app/rollback-drill`, not by the schedule
+  (Actions run
   [47919970377](https://github.com/jhdaws/study-buddy/actions/runs/47919970377)).
   It opened outage issue [#207](https://github.com/jhdaws/study-buddy/issues/207)
-  at **21:12:03 UTC**. (`UPTIME_CHECK_ENABLED` was set to `true` for the
-  drill; Sentry DSNs are not in Vercel Production.)
+  at **21:12:03 UTC**. Timing starts at that alert.
+  (`UPTIME_CHECK_ENABLED` was set to `true` for the drill; Sentry DSNs are
+  not in Vercel Production — see V7 in `docs/tickets.md`.)
 - **Steps followed:** Instant Rollback to the previous production
   deployment (`study-buddy-huw8by710-jdaws.vercel.app`, v1.0.0 /
   `b750dbf`): `npx vercel@65.14.0 rollback <that-url> --yes --scope jdaws`.

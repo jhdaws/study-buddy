@@ -13,6 +13,16 @@ version is a `v*` tag that `deploy.yml` deployed (`docs/ops/RUNBOOK.md`).
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-07
+
+Fix-forward after the Sprint 5 rollback drill (V8, #154). Same as 1.0.1
+without the deliberate failure.
+
+### Fixed
+
+- Removed `GET /rollback-drill`, which always answered HTTP 500 for the
+  drill (#154, #206).
+
 ## [1.0.1] - 2026-12-07
 
 Deliberately broken for the Sprint 5 rollback drill (V8, #154). Roll back to
@@ -31,8 +41,8 @@ v1.0.0; do not leave this version on production.
 
 ### Changed
 
-- Visiting `/rollback-drill` always answers HTTP 500, so the uptime check can
-  detect this release. Removed in the fix-forward after the drill (#154).
+- Visiting `/rollback-drill` always answered HTTP 500, so the uptime check could
+  detect this release. Removed in 1.0.2 (#154).
 
 ### Fixed
 
@@ -140,7 +150,8 @@ End of Sprint 3 (tag `sprint3`).
 End of Sprint 2: the project skeleton, database schema and starter course
 data (#1–#6, #26–#29). Nothing a student could use yet.
 
-[Unreleased]: https://github.com/jhdaws/study-buddy/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/jhdaws/study-buddy/compare/v1.0.2...HEAD
+[1.0.2]: https://github.com/jhdaws/study-buddy/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/jhdaws/study-buddy/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/jhdaws/study-buddy/compare/3d3e100...v1.0.0
 [0.3.0]: https://github.com/jhdaws/study-buddy/compare/sprint3...3d3e100

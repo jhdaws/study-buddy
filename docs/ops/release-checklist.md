@@ -49,16 +49,22 @@ skipped. That run is the checkpoint's evidence.
 
 ## v1.0.0: production, Tue 12/8
 
-1. A pull request that sets `"version": "1.0.0"` (`npm version 1.0.0
-   --no-git-tag-version`, which also updates `package-lock.json`) and
-   renames the changelog's top section to `[1.0.0] - 2026-12-08`. Only
-   fixes found on staging since rc1 go in between; no new features.
-2. Merge, wait for the green **staging smoke** status on the merge commit.
-3. `git tag -a v1.0.0 -m "v1.0.0" <merge-commit-sha>` and
-   `git push origin v1.0.0`.
-4. A teammate other than the tagger approves the `production` deploy
-   (screenshot the approval for the report).
-5. Check production (RUNBOOK, "Promote to production", "Check
-   afterwards"), then publish the GitHub Release from the drafted notes.
+1. ~~A pull request that sets `"version": "1.0.0"`…~~ Done (#202),
+   changelog dated 2026-12-06.
+2. ~~Merge, wait for green staging smoke.~~ Done.
+3. ~~Tag `v1.0.0` and push.~~ Done (`b750dbf`).
+4. ~~Teammate approves production.~~ Done (`jhdaws`).
+5. Check production (RUNBOOK), then **publish the GitHub Release** from
+   [`v1.0.0-github-release.md`](./v1.0.0-github-release.md) (this step is
+   still open for Checkpoint 4):
 
-The rollback drill (V8) comes after this, as `v1.0.1`.
+   ```bash
+   gh release create v1.0.0 --title "v1.0.0" \
+     --notes-file docs/ops/v1.0.0-github-release.md
+   ```
+
+   Strip the HTML comment at the top of that file before publishing, or
+   paste from the “Study Buddy 1.0.0” heading downward. Not a pre-release.
+
+The rollback drill (V8) was run afterward as `v1.0.1` (rolled back), then
+fix-forward `v1.0.2`.
