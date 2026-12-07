@@ -25,7 +25,7 @@ documentation ticket (D8 to D13). The Must-have (P0) story issues carry the
 | V6 | Structured logs with request ID and level | Moses | #152 | 12/1 |
 | V7 | Sentry and an uptime alert on production | Moses | #153 | 12/6 |
 | V8 | Rollback drill done 2026-12-07 (1 min 39 s); fix-forward `v1.0.2-remove-drill` removes `/rollback-drill` | Tapan | #154 | 12/8 |
-| V9 | CHANGELOG, v1.0.0-rc1, v1.0.0 GitHub Release — part 1 (CHANGELOG, version `1.0.0-rc1`, `docs/ops/release-checklist.md`) PR open, `s5-v9-changelog` | Jack | #155 | 12/6, 12/8 |
+| V9 | CHANGELOG, v1.0.0-rc1, v1.0.0 GitHub Release — Release notes PR open (`v9-github-release-notes`); tag and prod deploy already done | Jack / Nate | #155 | 12/6, 12/8 |
 | P5 | US-18 report a chat message | Moses | #156 | 12/6 |
 | S11 | US-13 remove an attendee — merged (#188, also BUG-24/25/26); in v1.0.0 | Nate | #157 | 12/6 |
 | S11b | US-13 follow-up: a host can allow a removed student back — merged (#195) on 12/6 after the freeze, by team decision; not in v1.0.0, ships in the next release | Nate | #157 | 12/6 |
