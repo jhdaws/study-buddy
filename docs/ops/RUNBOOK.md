@@ -131,7 +131,10 @@ the one you want.
    is logged in to Vercel:
 
    ```bash
-   npx vercel@65.14.0 rollback            # back to the previous production deployment
+   # Pass the previous production deployment's URL (from Vercel → Deployments).
+   # `rollback` with no URL only prints status and does nothing (seen in the
+   # 2026-12-07 drill).
+   npx vercel@65.14.0 rollback https://<previous-deployment>.vercel.app --yes
    npx vercel@65.14.0 rollback status     # wait until it says it is done
    ```
 
@@ -228,12 +231,38 @@ reversible and has no data depending on it yet (an empty new column).
 
 ## Rollback drill (V8, #154)
 
-**Not yet performed.** Due by 12/8: release a deliberately harmless bad
-version (`v1.0.1`) to production, notice it, roll back by following "Roll
-back" above, and time it.
+Performed 2026-12-07. Tag `v1.0.1` (#206), Instant Rollback to `v1.0.0`.
 
-- **What was broken:**
-- **How it was noticed** (smoke test, uptime alert, Sentry, a person):
-- **Steps followed** (and any step this runbook got wrong):
-- **Time from noticing to recovered:**
-- **What this runbook should have said and didn't:**
+- **What was broken:** `GET /rollback-drill` always answered HTTP 500
+  (`src/app/rollback-drill/route.ts`). Not linked in the UI; smoke and e2e
+  did not hit it, so staging stayed green. Production `/api/health` still
+  reported 1.0.1 / `4193811`.
+- **How it was noticed:** Uptime was started **by hand** (Actions → Uptime →
+  Run workflow) with `target` set to
+  `https://study-buddy-jdaws.vercel.app/rollback-drill`, not by the schedule
+  (Actions run
+  [47919970377](https://github.com/jhdaws/study-buddy/actions/runs/47919970377)).
+  It opened outage issue [#207](https://github.com/jhdaws/study-buddy/issues/207)
+  at **21:12:03 UTC**. Timing starts at that alert.
+  (`UPTIME_CHECK_ENABLED` was set to `true` for the drill; Sentry DSNs are
+  not in Vercel Production — see V7 in `docs/tickets.md`.)
+- **Steps followed:** Instant Rollback to the previous production
+  deployment (`study-buddy-huw8by710-jdaws.vercel.app`, v1.0.0 /
+  `b750dbf`): `npx vercel@65.14.0 rollback <that-url> --yes --scope jdaws`.
+  Bare `vercel rollback` with no URL only printed status and did nothing —
+  pass the previous deployment URL. After rollback, `/api/health` showed
+  1.0.0 / `b750dbf` and `/rollback-drill` answered 404. A healthy Uptime
+  run closed #207.
+- **Time from noticing to recovered:** **1 min 39 s** (outage opened
+  21:12:03 UTC → production health 1.0.0 at 21:13:42 UTC).
+- **What this runbook should have said and didn't:** Instant Rollback needs
+  the previous deployment's URL (or id); `vercel rollback` alone is not
+  enough. After this, Vercel will not auto-assign production domains to the
+  next `vercel deploy --prod` until that deployment is **Promoted** (see
+  step 4 under "The app" above). Remove `/rollback-drill` in the
+  fix-forward release (`v1.0.2`).
+- **GitHub can show a red X on `main` after Promote.** The `v1.0.2` production
+  job built and was approved, but Instant Rollback had stopped auto-assign of
+  the production domain, so "Production answers" kept seeing `v1.0.0` and
+  failed. After Promote, production served 1.0.2; the failed check-run stayed
+  attached to the commit SHA. CI and staging smoke for that commit were green.

@@ -69,10 +69,11 @@ Each step needs a person with the account; none of it is in the repository.
   a URL that fails, such as `https://study-buddy-jdaws.vercel.app/api/no-such-route`.
   It opens an `outage` issue and posts to the chat. Run it again with
   `target` empty: it closes the issue. Screenshot both.
-- **A real Sentry error:** the rollback drill (V8, #154) releases a
-  deliberately bad v1.0.1. If that version throws, its error lands in
-  Sentry with the bad release's commit as its release; screenshot the
-  issue. Otherwise, Sentry's project page has a "send a test event"
+- **A real Sentry error:** the rollback drill (V8, #154) released a
+  deliberately bad v1.0.1 whose `/rollback-drill` route answered HTTP 500
+  without throwing. **No Sentry event appeared:** Production has no
+  `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` (follow-up on V7 in
+  `docs/tickets.md`). Sentry's project page has a "send a test event"
   button, but a test event is not a real error, so say which it was.
 
 ## When an alert fires
