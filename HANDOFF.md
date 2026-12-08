@@ -71,6 +71,19 @@ spends its first hour rediscovering the same dead end.
 
 ---
 
+## 2026-12-07 · Staging click-through: five small UI bugs (BUG-34 to BUG-38)
+
+**Branch:** s5-ui-fixes-bug-34-38 · **Commits made:** see the branch (one commit)
+
+### What changed
+- Fixes for the five bugs logged in `docs/bug_database.md` (focus on the cancel confirm and the request form, prefilled Host links via `hostSessionHref()`, sign-out wording, stale reset-form error, error count on the host form).
+
+### Things the next agent should be careful about
+- Staging was tested with one account. Join, leave, the live roster, chat between two people, report, block and remove attendee were not clicked by hand; the e2e journeys cover them with two users.
+- Left on staging: one cancelled test session ("QA test session (Claude) - ignore") with one chat message, and Moses's staging profile (Computer Science, Junior, CS 3251).
+- Found but not changed, may be on purpose: a cancelled session's page still shows "1 seat left"; a cancelled session dated tomorrow sits under "Your past sessions"; asking again for the same course replaces the note with an empty one; the course search's "24 sessions" counts ended and cancelled ones (ADR 0008).
+- If #212 (BUG-33) merges first, this branch's `bug_database.md`, `ai-usage-log.md`, `CHANGELOG.md` and `HANDOFF.md` rows need a rebase; keep both sides.
+
 ## 2026-12-07 · Sprint 5 audit: final docs, report and slides (D13)
 
 **Branch:** claude/project-thread-k5drqt · **Commits made:** see the PR

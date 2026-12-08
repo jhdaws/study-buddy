@@ -94,6 +94,24 @@ describe("HostSessionControls (S7, US-09)", () => {
     expect(screen.getByRole("button", { name: "Cancel session" })).toBeTruthy();
   });
 
+  it("keeps keyboard focus on the controls as the confirm step opens and closes (BUG-34)", async () => {
+    renderControls();
+    // Nothing takes focus just from the page loading.
+    expect(document.activeElement).toBe(document.body);
+
+    await click("Cancel session");
+    const keep = screen.getByRole("button", { name: "Keep the session" });
+    expect(document.activeElement).toBe(keep);
+    // A screen reader hears the question along with the button.
+    expect(keep.getAttribute("aria-describedby")).toBeTruthy();
+    expect(document.getElementById(keep.getAttribute("aria-describedby")!)?.textContent).toMatch(
+      /^Cancel this session\?/,
+    );
+
+    await click("Keep the session");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Cancel session" }));
+  });
+
   it("shows a refusal and refreshes, because the page was out of date", async () => {
     cancelMock.mockResolvedValue({ error: "This session has already ended." });
     renderControls();

@@ -474,6 +474,10 @@ describe("<SessionBrowser> course filter (US-06)", () => {
     expect(screen.queryByRole("heading", { name: "No study sessions yet" })).toBeNull();
     expect(screen.getByRole("heading", { name: "No sessions for ECON 3012 yet" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Show all courses" })).toBeTruthy();
+    // The button names the course, so the form it opens has it filled in (BUG-35).
+    expect(
+      screen.getByRole("link", { name: "Host a ECON 3012 session" }).getAttribute("href"),
+    ).toBe("/sessions/new?department=ECON&course=3012");
   });
 });
 

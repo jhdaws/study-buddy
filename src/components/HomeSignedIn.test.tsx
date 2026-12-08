@@ -149,6 +149,27 @@ describe("<HomeSignedIn>", () => {
     expect(inCourses).not.toContain("Already under New");
   });
 
+  it("prefills \"Host one\" when the student has one course and nothing is open in it (BUG-35)", () => {
+    renderHome({ courses: [{ departmentCode: "CS", number: "3251", title: null }] });
+
+    expect(
+      within(region("In your courses")).getByRole("link", { name: "Host one" }).getAttribute("href"),
+    ).toBe("/sessions/new?department=CS&course=3251");
+  });
+
+  it("leaves \"Host one\" unprefilled when the student has several courses, since it cannot pick one", () => {
+    renderHome({
+      courses: [
+        { departmentCode: "CS", number: "3251", title: null },
+        { departmentCode: "MATH", number: "2300", title: null },
+      ],
+    });
+
+    expect(
+      within(region("In your courses")).getByRole("link", { name: "Host one" }).getAttribute("href"),
+    ).toBe("/sessions/new");
+  });
+
   it("shows requests only for the student's courses, each with a prefilled \"Host one\"", () => {
     renderHome({
       courses: [{ departmentCode: "CS", number: "3251", title: null }],

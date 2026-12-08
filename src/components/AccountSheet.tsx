@@ -111,9 +111,10 @@ export default function AccountSheet({
               <h2 id={titleId} className="mt-3 text-[17px] font-bold">
                 Sign out of Study Buddy?
               </h2>
+              {/* Students sign back in with their password since A6; a code
+                  is only for a new account or a reset (BUG-36). */}
               <p className="mt-1 text-sm text-ink-2">
-                To sign back in, you&apos;ll need a new code from your
-                Vanderbilt email.
+                To sign back in, use your Vanderbilt email and your password.
               </p>
               <form action={signOut} className="mt-5">
                 <button

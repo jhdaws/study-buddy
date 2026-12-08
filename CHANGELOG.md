@@ -13,6 +13,20 @@ version is a `v*` tag that `deploy.yml` deployed (`docs/ops/RUNBOOK.md`).
 
 ## [Unreleased]
 
+### Fixed
+
+- Keyboard focus stays in place when cancelling a session is confirmed or
+  backed out of, and when the Request a session form opens and closes
+  (BUG-34).
+- "Host a … session" on an empty course filter, and "Host one" on Home, fill
+  in the course (BUG-35).
+- The sign-out sheet says to sign back in with your password, not a new code
+  (BUG-36).
+- "Forgot your password?" no longer opens showing an error from an earlier
+  attempt (BUG-37).
+- The Host a session form counts the course box once in "Check the N fields
+  marked above" (BUG-38).
+
 ## [1.0.2] - 2026-12-07
 
 Fix-forward after the Sprint 5 rollback drill (V8, #154). Same as 1.0.1
