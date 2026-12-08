@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/styles";
 import type { NewCourseSession } from "@/lib/course-notifications";
 import { campusDayOffset, formatCourseCode, formatSessionTime, isInProgress } from "@/lib/format";
-import { formatCourseParam } from "@/lib/session-course";
+import { formatCourseParam, hostSessionHref } from "@/lib/session-course";
 import type { DueSessionReminder } from "@/lib/session-reminders";
 import type { CourseLabel, MySession, PastSession, SessionListItem } from "@/lib/sessions";
 import type { StudyRequestGroup } from "@/lib/study-requests";
@@ -41,12 +41,6 @@ function statusLine(sessions: SessionListItem[], now: Date): string {
 /** `CS-3251`, for matching a course across readers that each return their own shape. */
 function courseKey(course: Pick<CourseLabel, "departmentCode" | "number">): string {
   return formatCourseParam(course);
-}
-
-/** "Host it again" and "Host one": the create form, prefilled with the course (#124). */
-function hostLink(course: Pick<CourseLabel, "departmentCode" | "number">): string {
-  const params = new URLSearchParams({ department: course.departmentCode, course: course.number });
-  return `/sessions/new?${params.toString()}`;
 }
 
 export default function HomeSignedIn({
@@ -200,7 +194,11 @@ export default function HomeSignedIn({
                 <div className={`${PANEL} px-5 py-6`}>
                   <p className="text-[15px] text-ink-2">
                     No other open sessions in {courses.map(formatCourseCode).join(", ")} right now.{" "}
-                    <Link href="/sessions/new" className="font-semibold text-signal hover:underline">
+                    {/* Prefilled when there is one course to host (BUG-35). */}
+                    <Link
+                      href={courses.length === 1 ? hostSessionHref(courses[0]) : "/sessions/new"}
+                      className="font-semibold text-signal hover:underline"
+                    >
                       Host one
                     </Link>
                   </p>
@@ -247,7 +245,7 @@ export default function HomeSignedIn({
                         </span>
                       </span>
                       <Link
-                        href={hostLink(group.course)}
+                        href={hostSessionHref(group.course)}
                         className="shrink-0 text-sm font-semibold text-signal hover:underline"
                       >
                         Host one
@@ -287,7 +285,7 @@ export default function HomeSignedIn({
                     </span>
                   </Link>
                   <Link
-                    href={hostLink(session.course)}
+                    href={hostSessionHref(session.course)}
                     aria-label={`Host ${formatCourseCode(session.course)} again`}
                     className="shrink-0 text-sm font-semibold text-signal hover:underline"
                   >

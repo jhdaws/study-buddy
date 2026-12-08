@@ -21,10 +21,15 @@
  *
  * Withdrawing is per row, so each row owns its own useActionState -- one
  * shared state would show a failure under every request at once.
+ *
+ * The form replaces the "Request a session" button and the button comes back
+ * when it closes, so focus is moved by hand (BUG-34): into the course box on
+ * open, back to the button on Cancel or after posting. Without that, focus
+ * fell to the page body each time.
  */
 
 import Link from "next/link";
-import { useActionState, useEffect, useId, useRef, useState } from "react";
+import { useActionState, useCallback, useEffect, useId, useRef, useState } from "react";
 
 import { requestSession, withdrawRequest } from "@/app/sessions/actions";
 import CourseBox from "@/components/CourseBox";
@@ -41,6 +46,7 @@ import {
   SECTION_TITLE,
 } from "@/components/ui/styles";
 import { STUDY_REQUEST_DAYS, STUDY_REQUEST_NOTE_MAX_LENGTH } from "@/lib/limits";
+import { hostSessionHref } from "@/lib/session-course";
 import type { StudyRequestGroup } from "@/lib/study-requests";
 
 export type StudyRequestsProps = {
@@ -55,6 +61,20 @@ function courseName(course: StudyRequestGroup["course"]): string {
 export default function StudyRequests({ requests }: StudyRequestsProps) {
   const [asking, setAsking] = useState(false);
   const headingId = useId();
+  const askButton = useRef<HTMLButtonElement>(null);
+  // Set only when the form closes, so the first render never takes focus.
+  const returnFocus = useRef(false);
+
+  useEffect(() => {
+    if (asking || !returnFocus.current) return;
+    returnFocus.current = false;
+    askButton.current?.focus();
+  }, [asking]);
+
+  const closeForm = useCallback(() => {
+    returnFocus.current = true;
+    setAsking(false);
+  }, []);
 
   return (
     <section aria-labelledby={headingId} className={`${PANEL} mt-8 px-5 py-6`}>
@@ -77,9 +97,10 @@ export default function StudyRequests({ requests }: StudyRequestsProps) {
       )}
 
       {asking ? (
-        <AskForm onDone={() => setAsking(false)} />
+        <AskForm onDone={closeForm} />
       ) : (
         <button
+          ref={askButton}
           type="button"
           onClick={() => setAsking(true)}
           className={`${BUTTON_SECONDARY} mt-4`}
@@ -104,7 +125,7 @@ function RequestRow({ group }: { group: StudyRequestGroup }) {
           {course.title && <span className="font-normal text-ink-2"> · {course.title}</span>}
         </p>
         <Link
-          href={`/sessions/new?department=${encodeURIComponent(course.departmentCode)}&course=${encodeURIComponent(course.number)}`}
+          href={hostSessionHref(course)}
           className="min-h-11 text-sm font-semibold text-signal hover:underline"
         >
           Host one
@@ -174,6 +195,10 @@ function AskForm({
   // typeahead's suggestions in the DOM, which collide with the new request
   // row in the e2e journey.
   const wasPending = useRef(false);
+  // Opening the form replaced the button that had focus (BUG-34).
+  useEffect(() => {
+    document.getElementById(courseId)?.focus();
+  }, [courseId]);
   useEffect(() => {
     if (wasPending.current && !pending && !state.formError && !state.fieldErrors) {
       onDone();

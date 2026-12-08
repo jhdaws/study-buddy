@@ -4,6 +4,7 @@ import {
   COURSE_PARAM,
   formatCourseParam,
   formatCourseText,
+  hostSessionHref,
   parseCourseParam,
   parseCourseText,
 } from "./session-course";
@@ -91,5 +92,19 @@ describe("parseCourseText / formatCourseText (#115: the course box)", () => {
   it("reads back what it writes", () => {
     const course = { departmentCode: "PHYS", number: "1601L", title: "Lab · Mechanics" };
     expect(parseCourseText(formatCourseText(course))).toEqual({ departmentCode: "PHYS", number: "1601L" });
+  });
+});
+
+describe("hostSessionHref (BUG-35)", () => {
+  it("links to the create form with the course filled in", () => {
+    expect(hostSessionHref({ departmentCode: "CS", number: "3251" })).toBe(
+      "/sessions/new?department=CS&course=3251",
+    );
+  });
+
+  it("escapes what it puts in the query string", () => {
+    expect(hostSessionHref({ departmentCode: "A&B", number: "2100W" })).toBe(
+      "/sessions/new?department=A%26B&course=2100W",
+    );
   });
 });

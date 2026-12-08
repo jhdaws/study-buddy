@@ -95,6 +95,21 @@ describe("<SignInForm> password step", () => {
     await click(/i have a password/i);
     expect(screen.getByLabelText("Password")).toBeTruthy();
   });
+
+  it("does not carry an old email error into \"Forgot your password?\" (BUG-37)", async () => {
+    signInMock.mockResolvedValue({ fieldErrors: { email: ["Enter your Vanderbilt email address."] } });
+    render(<SignInForm />);
+    await click(/get a sign-in code by email/i);
+    await click(/send code/i);
+    expect(screen.getByRole("alert").textContent).toBe("Enter your Vanderbilt email address.");
+
+    await click(/i have a password/i);
+    await click(/forgot your password/i);
+
+    expect(screen.getByRole("heading", { name: "Reset your password" })).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByLabelText("Vanderbilt email").getAttribute("aria-invalid")).not.toBe("true");
+  });
 });
 
 describe("<SignInForm> email step", () => {

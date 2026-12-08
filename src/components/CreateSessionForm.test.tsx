@@ -101,7 +101,20 @@ describe("<CreateSessionForm> errors and values", () => {
 
     const alerts = screen.getAllByRole("alert").map((alert) => alert.textContent);
     expect(alerts).toContain("Something went wrong saving the session.");
-    expect(alerts).toContain("Check the 9 fields marked above.");
+    // Eight boxes are marked: the course box carries both halves (BUG-38).
+    expect(alerts).toContain("Check the 8 fields marked above.");
+  });
+
+  it("counts the course box once when both halves of the course are wrong (BUG-38)", () => {
+    const message = "Choose a course from the list, or type one like CS 3251.";
+    render(
+      <CreateSessionForm
+        initialState={{ fieldErrors: { departmentCode: [message], courseNumber: [message] }, values: {} }}
+      />,
+    );
+
+    const alerts = screen.getAllByRole("alert").map((alert) => alert.textContent);
+    expect(alerts).toContain("Check the field marked above.");
   });
 
   it("keeps hints linked and marks nothing invalid when there are no errors", () => {

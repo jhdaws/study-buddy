@@ -59,6 +59,7 @@ import { formatCourseCode } from "@/lib/format";
 import {
   COURSE_PARAM,
   formatCourseParam,
+  hostSessionHref,
   parseCourseText,
   type CourseFilter,
 } from "@/lib/session-course";
@@ -594,7 +595,7 @@ function NoCourseMatches({
         <button type="button" onClick={onClear} className={BUTTON_SECONDARY}>
           Show all courses
         </button>
-        <Link href="/sessions/new" className={BUTTON_PRIMARY}>
+        <Link href={hostSessionHref(course)} className={BUTTON_PRIMARY}>
           Host a {label} session
         </Link>
       </div>

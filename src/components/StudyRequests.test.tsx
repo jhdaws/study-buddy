@@ -189,6 +189,30 @@ describe("StudyRequests: asking", () => {
     expect(screen.queryByLabelText("Course")).toBeNull();
   });
 
+  it("moves focus into the form when it opens, and back to the button when it closes (BUG-34)", async () => {
+    renderRequests();
+    // Nothing takes focus just from the page loading.
+    expect(document.activeElement).toBe(document.body);
+
+    await click("Request a session");
+    expect(document.activeElement).toBe(screen.getByLabelText("Course"));
+
+    await click("Cancel");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Request a session" }));
+  });
+
+  it("returns focus to the button after a request is posted (BUG-34)", async () => {
+    requestMock.mockResolvedValue({});
+    renderRequests();
+    await click("Request a session");
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Post request" }));
+    });
+
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Request a session" }));
+  });
+
   it("shows a field error against the field", async () => {
     requestMock.mockResolvedValue({
       fieldErrors: { courseNumber: ["Enter a 4-digit course number, like 3251 or 2100W."] },

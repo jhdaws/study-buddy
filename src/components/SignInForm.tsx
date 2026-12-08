@@ -88,6 +88,9 @@ export type SignInFormProps = {
   initialMode?: "password" | "code";
 };
 
+/** What the email step shows when the last attempt's errors are stale. */
+const NO_ERRORS: SignInState = {};
+
 export default function SignInForm({
   next,
   initialState = {},
@@ -110,6 +113,12 @@ export default function SignInForm({
     setSeen(state);
     setRound(round + 1);
   }
+  // The state the student left the email step with for the password step.
+  // Its errors belong to that attempt: coming back through "Forgot your
+  // password?" or "Get a sign-in code" starts clean, rather than opening on
+  // "Enter your Vanderbilt email address." (BUG-37). A new send makes a new
+  // state, so its errors show as usual.
+  const [leftWith, setLeftWith] = useState<SignInState | null>(null);
 
   if (mode === "password") {
     return (
@@ -137,12 +146,15 @@ export default function SignInForm({
   }
   return (
     <EmailStep
-      state={state}
+      state={state === leftWith ? NO_ERRORS : state}
       formAction={formAction}
       pending={pending}
       next={next}
       reset={reset}
-      onUsePassword={() => setMode("password")}
+      onUsePassword={() => {
+        setLeftWith(state);
+        setMode("password");
+      }}
     />
   );
 }

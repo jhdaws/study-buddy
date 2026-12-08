@@ -14,6 +14,12 @@
  * everyone on the roster loses the session, and it cannot be undone -- and so
  * it is reachable and testable like any other markup.
  *
+ * Opening and closing the confirm step replaces the button that was pressed,
+ * so focus is moved by hand (BUG-34): to "Keep the session" when it opens,
+ * the safe choice, which also reads the question out; back to "Cancel
+ * session" when the host keeps it. Without that, focus fell to the page body
+ * and a keyboard or screen reader user lost their place.
+ *
  * On success cancelSession() revalidates this page, so the cancelled state
  * arrives as new props and this component does not track it. A refusal is a
  * mapped message from src/lib/errors.ts ("Only the host can change or cancel
@@ -23,7 +29,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
 
 import { cancelSession, type SessionActionState } from "@/app/sessions/actions";
 import { BUTTON_SECONDARY, FORM_ERROR, PANEL, SECTION_TITLE } from "@/components/ui/styles";
@@ -51,6 +57,22 @@ export default function HostSessionControls({
   );
   const [confirming, setConfirming] = useState(false);
   const router = useRouter();
+  const questionId = useId();
+  const keepButton = useRef<HTMLButtonElement>(null);
+  const cancelButton = useRef<HTMLButtonElement>(null);
+  // Set only by a click, so the first render never takes focus from the page.
+  const moveFocus = useRef(false);
+
+  useEffect(() => {
+    if (!moveFocus.current) return;
+    moveFocus.current = false;
+    (confirming ? keepButton : cancelButton).current?.focus();
+  }, [confirming]);
+
+  function showConfirm(show: boolean) {
+    moveFocus.current = true;
+    setConfirming(show);
+  }
 
   // A refusal means this page is stale -- refresh so the page and the message
   // agree (a session someone else already ended, say).
@@ -71,13 +93,18 @@ export default function HostSessionControls({
           <Link href={`/sessions/${sessionId}/edit`} className={`${BUTTON_SECONDARY} px-4`}>
             Edit session
           </Link>
-          <button type="button" onClick={() => setConfirming(true)} className={DANGER_BUTTON}>
+          <button
+            ref={cancelButton}
+            type="button"
+            onClick={() => showConfirm(true)}
+            className={DANGER_BUTTON}
+          >
             Cancel session
           </button>
         </div>
       ) : (
         <div className="mt-3">
-          <p className="text-[15px] text-ink-2">
+          <p id={questionId} className="text-[15px] text-ink-2">
             {otherAttendees === 0
               ? "Cancel this session? It will leave the session list, and you can't undo it."
               : `Cancel this session? ${
@@ -91,9 +118,11 @@ export default function HostSessionControls({
               </button>
             </form>
             <button
+              ref={keepButton}
               type="button"
-              onClick={() => setConfirming(false)}
+              onClick={() => showConfirm(false)}
               disabled={pending}
+              aria-describedby={questionId}
               className={`${BUTTON_SECONDARY} px-4`}
             >
               Keep the session

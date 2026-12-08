@@ -38,6 +38,17 @@ export function formatCourseParam(course: CourseFilter): string {
 }
 
 /**
+ * The create-session form, prefilled with `course`:
+ * `/sessions/new?department=CS&course=3251` (#124, read by
+ * src/app/sessions/new/page.tsx). Every "Host one"-style link that names a
+ * course goes through this, so none of them opens an empty form (BUG-35).
+ */
+export function hostSessionHref(course: CourseFilter): string {
+  const params = new URLSearchParams({ department: course.departmentCode, course: course.number });
+  return `/sessions/new?${params.toString()}`;
+}
+
+/**
  * Parse `?course=CS-3251` (or a mistyped cousin) into a CourseFilter.
  *
  * Returns null when the value is missing, empty, or not a course: a shared

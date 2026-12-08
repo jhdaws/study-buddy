@@ -235,9 +235,13 @@ export default function CreateSessionForm({
       "aria-describedby": describedBy || undefined,
     };
   };
-  const errorCount = Object.values(state.fieldErrors ?? {}).filter(
-    (messages) => messages && messages.length > 0,
-  ).length;
+  // Boxes marked, not schema fields: the course box shows both halves of the
+  // course, so an empty form said "Check the 8 fields" over 7 boxes (BUG-38).
+  const errorCount = new Set(
+    Object.entries(state.fieldErrors ?? {})
+      .filter(([, messages]) => messages && messages.length > 0)
+      .map(([field]) => (field === "departmentCode" || field === "courseNumber" ? "course" : field)),
+  ).size;
 
   return (
     <form
