@@ -34,9 +34,9 @@ lists. **190 of 198 estimated hours are done (96%)**, 24 of 25 stories.
 Every P0 (Must-have) story is done. The only story not done is US-14
 ratings (8 hours, a stretch goal).
 
-Production runs v1.0.0, which has 183 of those hours (92%): US-12 "near
-me" (#204) and US-13's "Allow back" (#195) merged after the v1.0.0 tag and
-reach production with v1.0.2.
+Production runs v1.0.2 (promoted 2026-12-07), which has all 190. v1.0.0
+had 183 (92%): US-12 "near me" (#204) and US-13's "Allow back" (#195)
+merged after the v1.0.0 tag and reached production with v1.0.2.
 
 Sprint 5 finished US-10 reminders (N2, #193), US-13 remove an attendee
 (#188, #195), the message half of US-18 (P5, #184) and US-12 near me (#204),
@@ -56,7 +56,7 @@ Sprint 5 finished US-10 reminders (N2, #193), US-13 remove an attendee
 | US-08 | P1 | ✅ | As an attendee, I want to leave a session, so that my seat opens up for someone else. *(S5: the database function and server action exist; no button yet — S6.)* | 4 |
 | US-09 | P1 | ✅ | As a host, I want to edit or cancel my session, so that attendees always see the correct time and place. | 9 |
 | US-11 | P1 | ✅ | As a new user, I want to fill in my academic profile (major, minor, year, current courses), so that others have context before joining. | 6 |
-| US-12 | P1 | ✅ | As a student searching, I want to see sessions near me, nearest first. *(Reworked from "by building or campus zone": ADR 0008 left no zone data, so it sorts by distance from the student's location. Stretch, #160; merged #204 after v1.0.0, ships in the next release.)* | 7 |
+| US-12 | P1 | ✅ | As a student searching, I want to see sessions near me, nearest first. *(Reworked from "by building or campus zone": ADR 0008 left no zone data, so it sorts by distance from the student's location. Stretch, #160; merged #204 after v1.0.0, in production since v1.0.2.)* | 7 |
 | US-10 | P2 | ✅ | As a student who joined a session, I want a reminder 30 minutes before it starts. *(N2, #193; in v1.0.0. Shown on Home under "Starting soon", not as an email or push notification.)* | 8 |
 | US-13 | P2 | ✅ | As a host, I want to remove a disruptive attendee. *(Remove: #188, in v1.0.0. Allow back (undo): #195, after v1.0.0.)* | 11 |
 | US-14 | P2 | ⬜ | As a student who just finished a session, I want to rate the session and host. | 8 |

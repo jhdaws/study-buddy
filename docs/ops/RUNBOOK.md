@@ -22,7 +22,7 @@ Names only. No value in this file is a secret, and none should ever be added.
 | --- | --- | --- |
 | URL | `https://<STAGING_HOST>` (the `STAGING_HOST` variable of the GitHub `staging` environment): https://study-buddy-staging-jdaws.vercel.app (public, SEC-18) | https://study-buddy-jdaws.vercel.app (public) |
 | App | Vercel project `study-buddy`, **Preview** target, aliased to the staging URL | the same Vercel project, **Production** target |
-| Database | Supabase project `study-buddy-staging`, seed data plus the smoke-test account | Supabase project for production: real users, plus the grader accounts in the README |
+| Database | Supabase project `study-buddy-staging`, seed data plus the smoke-test account | Supabase project for production: real users, plus the grader test accounts (details in our Brightspace submission, not the repo) |
 | App settings | Vercel → Settings → Environment Variables, **Preview** | the same page, **Production** |
 | Deploy settings | GitHub → Settings → Environments → `staging` | `production` (required reviewer, prevent self-review) |
 | Deployed by | `.github/workflows/deploy.yml`, after a green CI run on `main` | `deploy.yml`, from a `v*` tag, after approval |

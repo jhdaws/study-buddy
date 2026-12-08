@@ -19,36 +19,36 @@ Jack Dawson · Nate Dalbert · Moses Banda · Tapan Sidhwani
 
 ## For graders: test accounts
 
-Sign-in is restricted to `@vanderbilt.edu` addresses, so we made accounts for
-you on **production**. Sign in with the email and password; you will not need
-an emailed code.
+Sign-in is limited to `@vanderbilt.edu` addresses. Two ways in:
 
-| Account | Email | Password | Use it for |
-| --- | --- | --- | --- |
-| Grader A | <mark>**PLACEHOLDER:** Jack to provide</mark> | <mark>**PLACEHOLDER**</mark> | hosting a session |
-| Grader B | <mark>**PLACEHOLDER:** Jack to provide</mark> | <mark>**PLACEHOLDER**</mark> | joining it from a second browser |
+- **Our test accounts.** The emails and passwords are in the comments of our
+  Brightspace submission. We keep them out of this public repository so that
+  only graders can use them. Sign in with the email and password; you will
+  not need an emailed code.
+- **Your own Vanderbilt email.** Enter it on the sign-in page, type the
+  six-digit code we email you, then choose a password.
 
-These are the only test accounts in production. Please don't delete them
-(Account → Delete account works, and is permanent).
+To see the live updates, sign in as two different people, one of them in a
+private window: host a session as one and join it as the other.
 
 ## What it does: a short user guide
 
 1. **Sign in** with your Vanderbilt email. The first time, we email you a
    six-digit code, then you choose a password. After that, email and password
    are enough. "Forgot your password?" sends a new code.
-   <mark>[Screenshot: sign-in screen]</mark>
+   <br><img src="docs/screenshots/sign-in.png" alt="The sign-in screen: Vanderbilt email and password, with a link to get a sign-in code by email" width="260">
 2. **Home** shows the sessions you're hosting or attending, and new sessions
-   in your courses. <mark>[Screenshot: Home]</mark>
+   in your courses. <br><img src="docs/screenshots/home.png" alt="Home: a greeting, the session you are hosting, and a prompt to add your courses" width="260">
 3. **Browse** open sessions as a list or on a campus map, and filter by
    course. A card shows the place, the time, seats left and who is going.
-   <mark>[Screenshot: list and map]</mark>
+   <br><img src="docs/screenshots/browse-list.png" alt="The session list: search, course filter, List and Map toggle, and a session card with seats left" width="260">
 4. **Join** a session in one tap. Your seat is held, and the roster updates
    live for everyone. **Leave** frees the seat again. A full session says so.
 5. **Host** a session: course, topic, a place on campus (from Google Places),
    room, time and seats. You can repeat it weekly, edit it, or cancel it.
-   <mark>[Screenshot: create a session]</mark>
+   <br><img src="docs/screenshots/create-session.png" alt="Host a study session: course, topic and place" width="260">
 6. **Chat** with everyone in a session from its page, and add it to your
-   calendar (`.ics`). <mark>[Screenshot: session page with chat]</mark>
+   calendar (`.ics`).<br><img src="docs/screenshots/session-chat.png" alt="A session page: who is going, Leave session, and the chat with a message" width="260">
 7. **Can't find a session?** Post a study request for your course so
    classmates see the interest.
 8. **Stay safe:** report or block another student from a session's roster; blocked
@@ -56,6 +56,10 @@ These are the only test accounts in production. Please don't delete them
    anyone.
 9. **Your profile** holds your major, minor, year and courses. **Account**
    lets you sign out or delete your account and data.
+
+Screenshots are from a local copy of the app (`npm run db:start`, seed data,
+phone width) on 2026-12-08, so the place picker shows a test place and the map
+needs a Google key to draw.
 
 What changed in each version is in [`CHANGELOG.md`](./CHANGELOG.md).
 

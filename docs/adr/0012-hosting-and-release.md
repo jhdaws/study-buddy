@@ -151,12 +151,16 @@ The decision is unchanged. What running it taught us:
 - **Instant Rollback pins production.** After a rollback, Vercel stops
   moving the production domain to new `vercel deploy --prod` deployments
   until one is promoted by hand (Vercel → Deployments → Promote). The fix
-  forward after the drill (v1.0.2) needs that Promote. `docs/ops/RUNBOOK.md`
+  forward after the drill (v1.0.2) needed that Promote (done 12/7). `docs/ops/RUNBOOK.md`
   has the steps.
 - **Monitoring.** The uptime check (`.github/workflows/uptime.yml`) is what
   caught the drill's bad release: it opened outage issue #207. Sentry's
   code is in the app, but production has no `SENTRY_DSN` yet (V7, #153, still
   open), so the uptime check is the alert we rely on today.
+- **Grader accounts are not in the README.** The table above says the
+  grader accounts are listed in the README. The repository is public, so we
+  put their emails and passwords in our Brightspace submission instead; the
+  README points there, or graders sign in with their own Vanderbilt email.
 
 ## Revisit if
 
