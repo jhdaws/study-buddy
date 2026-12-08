@@ -34,9 +34,10 @@ lists. **190 of 198 estimated hours are done (96%)**, 24 of 25 stories.
 Every P0 (Must-have) story is done. The only story not done is US-14
 ratings (8 hours, a stretch goal).
 
-Production runs v1.0.2 (promoted 2026-12-07), which has all 190. v1.0.0
-had 183 (92%): US-12 "near me" (#204) and US-13's "Allow back" (#195)
-merged after the v1.0.0 tag and reached production with v1.0.2.
+Production runs v1.0.2 (promoted 2026-12-07), which has all 190. The
+v1.0.0 tag covered 183 (92%): only US-12 "near me" (#204, 7 hours) merged
+after it. US-13's "Allow back" (#195) also merged after the tag, but it is a
+follow-up with no separate estimate, so US-13's 11 hours count in both.
 
 Sprint 5 finished US-10 reminders (N2, #193), US-13 remove an attendee
 (#188, #195), the message half of US-18 (P5, #184) and US-12 near me (#204),
