@@ -27,18 +27,22 @@ issues, and test names so the report, the tracker, and the code all agree.
 
 Status: ⬜ not started · 🚧 in progress · ✅ done
 
-**Where this stands (end of Sprint 4, 2026-11-11).** Done means merged to
-main through an approved pull request with a green pipeline, with the tests
-`docs/test-cases.md` lists. **161 of 198 estimated hours are done (81%)**, 20
-of 25 stories plus half of US-18 (reporting a user works; reporting a chat
-message does not exist yet). Sprint 3 ended at 79 hours (40%).
+**Where this stands (end of Sprint 5, 2026-12-07).** Done means merged to
+main through an approved pull request with a green pipeline, deployed to
+staging with the smoke tests passing, with the tests `docs/test-cases.md`
+lists. **190 of 198 estimated hours are done (96%)**, 24 of 25 stories.
+Every P0 (Must-have) story is done. The only story not done is US-14
+ratings (8 hours, a stretch goal).
 
-Not done at the end of Sprint 4: US-10 reminders, US-12 filter by campus
-zone (no zone data since ADR 0008 dropped the building list, so it needs
-rethinking), US-13 remove an attendee, US-14 ratings, and the message half of
-US-18. Since then, in Sprint 5: the message half of US-18 (P5, #156), US-13
-remove an attendee (#188), and, merged after the v1.0.0 tag by team decision,
-US-13's undo (#195) and US-12 as "sessions near me" (#204).
+Production runs v1.0.2 (promoted 2026-12-07), which has all 190. The
+v1.0.0 tag covered 183 (92%): only US-12 "near me" (#204, 7 hours) merged
+after it. US-13's "Allow back" (#195) also merged after the tag, but it is a
+follow-up with no separate estimate, so US-13's 11 hours count in both.
+
+Sprint 5 finished US-10 reminders (N2, #193), US-13 remove an attendee
+(#188, #195), the message half of US-18 (P5, #184) and US-12 near me (#204),
+29 hours in all. Sprint 4 ended at 161 hours (81%), Sprint 3 at 79 hours
+(40%).
 
 | ID | Pri | Status | Story | Est |
 | --- | --- | --- | --- | --- |
@@ -53,8 +57,8 @@ US-13's undo (#195) and US-12 as "sessions near me" (#204).
 | US-08 | P1 | ✅ | As an attendee, I want to leave a session, so that my seat opens up for someone else. *(S5: the database function and server action exist; no button yet — S6.)* | 4 |
 | US-09 | P1 | ✅ | As a host, I want to edit or cancel my session, so that attendees always see the correct time and place. | 9 |
 | US-11 | P1 | ✅ | As a new user, I want to fill in my academic profile (major, minor, year, current courses), so that others have context before joining. | 6 |
-| US-12 | P1 | ✅ | As a student searching, I want to see sessions near me, nearest first. *(Reworked from "by building or campus zone": ADR 0008 left no zone data, so it sorts by distance from the student's location. Stretch, #160; merged #204 after v1.0.0, ships in the next release.)* | 7 |
-| US-10 | P2 | ⬜ | As a student who joined a session, I want a reminder 30 minutes before it starts. | 8 |
+| US-12 | P1 | ✅ | As a student searching, I want to see sessions near me, nearest first. *(Reworked from "by building or campus zone": ADR 0008 left no zone data, so it sorts by distance from the student's location. Stretch, #160; merged #204 after v1.0.0, in production since v1.0.2.)* | 7 |
+| US-10 | P2 | ✅ | As a student who joined a session, I want a reminder 30 minutes before it starts. *(N2, #193; in v1.0.0. Shown on Home under "Starting soon", not as an email or push notification.)* | 8 |
 | US-13 | P2 | ✅ | As a host, I want to remove a disruptive attendee. *(Remove: #188, in v1.0.0. Allow back (undo): #195, after v1.0.0.)* | 11 |
 | US-14 | P2 | ⬜ | As a student who just finished a session, I want to rate the session and host. | 8 |
 | US-18 | **P2** | ✅ | As a student, I want to report an inappropriate user or message. | 6 |

@@ -163,6 +163,19 @@ describe("README.md (D10)", () => {
     expect(readme).toContain("## For graders: test accounts");
   });
 
+  it("keeps grader passwords out of the public repo and has no placeholders left", () => {
+    const graders = readme.slice(readme.indexOf("## For graders"), readme.indexOf("## What it does"));
+    expect(graders).toContain("Brightspace");
+    expect(graders).not.toMatch(/password\s*\|/i);
+    expect(readme).not.toMatch(/placeholder|<mark>/i);
+  });
+
+  it("shows only screenshots that exist in the repo", () => {
+    const images = [...readme.matchAll(/<img src="([^"]+)"/g)].map((match) => match[1]);
+    expect(images.length).toBeGreaterThanOrEqual(5);
+    for (const image of images) expect(() => read(image)).not.toThrow();
+  });
+
   it("names only npm scripts that exist", () => {
     const named = [...readme.matchAll(/npm run ([a-z0-9:-]+)/g)].map((match) => match[1]);
     expect(named.length).toBeGreaterThan(5);

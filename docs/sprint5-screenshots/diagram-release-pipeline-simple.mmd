@@ -1,0 +1,15 @@
+flowchart LR
+    pr["1. Pull request<br/>lint, types, tests,<br/>database + browser tests,<br/>security scan, Docker build"] --> ok{"Teammate<br/>approves"}
+    ok --> merge["2. Merge to main<br/>image pushed to GHCR<br/>(tagged with commit SHA)"]
+    merge --> stg["3. Staging deploy<br/>migrations, then deploy"]
+    stg --> smoke["4. Three smoke tests<br/>on staging"]
+    smoke -- "pass" --> status["'staging smoke' ✓<br/>on the commit"]
+    smoke -- "fail" --> red["'staging smoke' ✗<br/>commit can't be released"]
+    tag["5. Release tag<br/>v1.0.0"] --> gate{"Release gate<br/>on main? smoke ✓?<br/>version matches?"}
+    status -.-> gate
+    gate -- "yes" --> appr{"6. Reviewer<br/>approves"}
+    appr --> prod["7. Production<br/>migrations, deploy,<br/>check /api/health"]
+    classDef person fill:#fff4d6,stroke:#b58900,color:#000
+    classDef bad fill:#fde2e1,stroke:#c0392b,color:#000
+    class ok,appr,tag person
+    class red bad

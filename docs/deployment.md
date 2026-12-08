@@ -71,7 +71,7 @@ environment's `NEXT_PUBLIC_SUPABASE_*` values point at its own project.
 | Runs on | Docker (`docker compose up`) or `npm run dev` + `npm run db:start` | Vercel Preview, aliased | Vercel Production |
 | Built from | The working tree | The commit merged to main | The tagged commit that passed on staging |
 | Database | Local Supabase in Docker | Supabase staging project | Supabase production project |
-| Data | `supabase/seed.sql` | `supabase/seed.sql` plus the smoke-test account | Real users, plus the grader accounts listed in the README |
+| Data | `supabase/seed.sql` | `supabase/seed.sql` plus the smoke-test account | Real users, plus the grader test accounts (details in our Brightspace submission, not the repo) |
 | Settings come from | `.env` (copied from `.env.example`) | Vercel Preview env + GitHub `staging` environment | Vercel Production env + GitHub `production` environment |
 | Who can deploy | Anyone, to their own machine | GitHub Actions only | GitHub Actions only, after approval |
 

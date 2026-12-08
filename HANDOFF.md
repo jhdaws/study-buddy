@@ -71,6 +71,31 @@ spends its first hour rediscovering the same dead end.
 
 ---
 
+## 2026-12-07 · Sprint 5 audit: final docs, report and slides (D13)
+
+**Branch:** claude/project-thread-k5drqt · **Commits made:** see the PR
+
+### What changed
+- `docs/complexity.md` — re-measured on `ee509ad`: top five are PlacesPicker 41, SessionBrowser 31, CreateSessionForm 26, CourseBox 25, CodeStep 22; 638 functions, mean 3.1.
+- `docs/backlog.md` — end of Sprint 5: 190 of 198 hours (96%); production v1.0.2 has all 190 (v1.0.0 had 183, 92%). Only US-14 not done. US-10 marked done.
+- `docs/tickets.md` — Sprint 5 rows that still said "PR open". V8's row left alone (#208 edits it).
+- ADR 0012 implementation note: approvals are in use, no tag ruleset, Promote after Instant Rollback, Sentry DSN not set.
+- `docs/ops/monitoring.md` status line, README Future work placeholder removed.
+
+### Open questions for the user
+- Resolved 12/7–12/8: the v1.0.0 GitHub Release is published; v1.0.2 is tagged, promoted and live (health 1.0.2, `ee509ad`); the release gate refused tag `v0.0.1-gate-demo` (run 47934606371, version mismatch, not a red smoke).
+- Grader accounts: Jack decided no credentials in the public README. The README now points graders to the Brightspace submission comments, or to signing in with their own Vanderbilt email. The accounts themselves are made by Jack in the production Supabase dashboard (Add user, Auto Confirm); not verified from here.
+- The published GitHub Release still says "see the README table"; editing it waits for Jack (`docs/ops/v1.0.0-github-release.md` is updated).
+
+### Later in the same thread (12/8)
+- README user guide: five real screenshots in `docs/screenshots/`, taken from this container's own local stack with an untracked Playwright spec (seed data, phone width, scale 2). The map needs a Google key, so the list view is shown.
+- Docs that said "grader accounts in the README" (deployment.md, RUNBOOK.md, ADR 0012 note) now say Brightspace. backlog/tickets: production is v1.0.2 with all 190 hours.
+- `src/lib/release-pipeline.test.ts`: README has no placeholders or password column, and every `<img>` file exists.
+
+### Things the next agent should be careful about
+- The report and slides live in Google Drive, not the repo. Never link them from the repo.
+- The cloud proxy blocks `repos/.../environments` and `actions/variables`; approvals are readable at `actions/runs/{id}/approvals`.
+
 ## 2026-12-06 · v1.0.0 is live; the production health check raced the alias (BUG-31)
 
 **Branch:** claude/project-thread-hq5w3w · **Commits made:** see the PR
