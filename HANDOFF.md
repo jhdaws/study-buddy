@@ -71,6 +71,18 @@ spends its first hour rediscovering the same dead end.
 
 ---
 
+## 2026-12-07 · BUG-33: a map failure took down the whole Browse page
+
+**Branch:** s5-us-03-map-crash · **Commits made:** see the branch (one commit)
+
+### What changed
+- `src/components/MapErrorBoundary.tsx` (new) — wraps `SessionMap` and `LocationMap`; a throw from Google shows "Map unavailable" instead of the route's error page, and goes to Sentry when it is on.
+- `docs/bug_database.md` BUG-33, RUNBOOK known failure mode, CHANGELOG Unreleased, US-03 row in `docs/test-cases.md`.
+
+### Things the next agent should be careful about
+- The Maps browser key allows production and staging only. A deployment's own `study-buddy-<hash>-jdaws.vercel.app` URL is refused, so the map there always says unavailable. That is expected; check the map on the main addresses.
+- On a refused host, Google throws from `AdvancedMarkerElement.map = map` (`getRootNode` of undefined), sometimes before `gm_authFailure` fires. A stand-in for Google cannot show this, so the unit test throws that error itself. To check the fix for real after it deploys: open the staging deployment's own URL, sign in, tap Map, and expect "Map unavailable" with the page still there.
+
 ## 2026-12-07 · Sprint 5 audit: final docs, report and slides (D13)
 
 **Branch:** claude/project-thread-k5drqt · **Commits made:** see the PR

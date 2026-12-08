@@ -201,6 +201,13 @@ reversible and has no data depending on it yet (an empty new column).
   environments, then re-run the job. A Vercel app setting that is missing or
   wrong shows differently: the deploy succeeds, but pages error, or the
   production build fails on purpose when only one Google key is set (BUG-19).
+- **"Map unavailable" on a deployment's own URL.** The Google browser key
+  allows the production and staging addresses (checked 12/7), not a
+  deployment's own `study-buddy-<hash>-jdaws.vercel.app` URL, so Google
+  refuses it there and the map says it is unavailable. Expected: use the
+  main address to check the map. Before BUG-33 this took down the whole
+  Browse page ("This page couldn't load"). Do not widen the key to
+  `*.vercel.app`: any Vercel site could then spend our Maps quota.
 - **Preview protection blocking the smoke tests.** Deployment Protection
   is off for the project (SEC-18), so staging is public. If the smoke job
   fails with "Staging answered 401" or 403, someone has turned it back on.

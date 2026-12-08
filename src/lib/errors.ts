@@ -412,7 +412,8 @@ export function setPasswordErrorMessage(error: AuthErrorLike | null | undefined)
 
 /**
  * Why the map is not showing: this deployment has no browser key (CI, Vercel
- * previews), or the Maps script failed to load or refused the key.
+ * previews), or the Maps script failed to load, refused the key, or threw
+ * while the map was drawn (BUG-33, src/components/MapErrorBoundary.tsx).
  */
 export type MapUnavailableReason = "not_configured" | "load_failed";
 

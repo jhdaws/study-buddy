@@ -1,7 +1,8 @@
 /**
  * What /sessions shows in place of the map when there cannot be one (M4):
  * a deployment with no Google key (CI, Vercel previews), or a Maps script
- * that failed to load or refused the key. The wording comes from
+ * that failed to load, refused the key, or threw while the map was drawn
+ * (BUG-33, <MapErrorBoundary>). The wording comes from
  * src/lib/errors.ts, never from Google.
  *
  * The list is unaffected either way, so this offers it. No hooks: it renders
