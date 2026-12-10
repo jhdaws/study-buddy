@@ -71,6 +71,17 @@ spends its first hour rediscovering the same dead end.
 
 ---
 
+## 2026-12-10 · Tapan's AI usage log rows marked verified by Jack
+
+**Branch:** claude/project-thread-ei6lel · **Commits made:** see the PR
+
+### What changed
+- `docs/ai-usage-log.md` — Verified by set to Jack Dawson on Tapan's six rows (Track S #32, M5 #74, S5 #73, N1 #138, P4 #139, N2 #193), at Jack's request. Rows were matched to Tapan by the commit that wrote them (`git blame`, PR files and commits through `gh api`), not by reading the text. The "Open follow-ups" line that said every row was pending now says most.
+
+### Things the next agent should be careful about
+- Four rows sit inside Tapan's PRs but record Jack's own prompts ("Jack: review #138…", "Jack: review #139…", "Jack: fix the failing checks on #193…", and the US-11 row that #138 picked up from main). They were left pending on purpose.
+- Tapan's 2026-09-29 demo-store row (commit d7edce5) is only on the unmerged `CreateStudySession` branch, not in the log on main.
+
 ## 2026-12-07 · Sprint 5 audit: final docs, report and slides (D13)
 
 **Branch:** claude/project-thread-k5drqt · **Commits made:** see the PR
