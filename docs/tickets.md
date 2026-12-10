@@ -41,6 +41,11 @@ documentation ticket (D8 to D13). The Must-have (P0) story issues carry the
 | D14 | Release video | Moses | #167 | 12/8 |
 | D15 | Final slides and presentation | Everyone | #168 | 12/8 |
 
+**Feature freeze.** `v1.0.0-rc1` (`c14625d`, 12/6, 3:14 PM) marked the
+freeze. The team lifted it for S11b (#195) and S13 (#204), both merged before
+the 12/6 11:59 PM deadline, then reinstated it. Since then only the drill, its
+fix-forward, release notes and documentation have merged.
+
 ## Sprint 4 (2026-10-27 to 2026-11-12)
 
 Sprint 4's tickets live as GitHub issues on the project board ("Study Buddy",
