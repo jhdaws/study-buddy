@@ -71,6 +71,54 @@ spends its first hour rediscovering the same dead end.
 
 ---
 
+## 2026-12-10 · Real review of Moses's AI-usage-log rows, not attribution-matching
+
+**Branch:** docs-ai-log-review-moses · **Commits made:** none yet (PR not yet opened)
+
+### What changed
+- `docs/ai-usage-log.md` — signed 4 of Moses's 8 rows (`Tapan`): D12 complexity
+  script, V5 health endpoint, V6 structured logging, V7 Sentry/monitoring.
+  Left 4 pending — see below.
+- `docs/bug_database.md` — added BUG-33: the V5 and P5 merge commits, and
+  V6's merge, each show a failed `e2e`/`smoke` CI check with no artifact and
+  no existing bug-database row. Not reproduced on current `main` (green).
+
+### Decided in conversation, not yet written down
+- A teammate proposed everyone fake-sign each other's rows for grader
+  optics; the team instead landed on a real cross-review assignment
+  (Nate→Jack, Jack→Tapan, Tapan→Moses, Moses→Nate). **Be careful: PR #214**,
+  which Jack opened for his assignment (reviewing Tapan's rows), only
+  matched rows to their author by git blame and confirmed the diff was
+  docs-only — it did not re-check any of the underlying claims. Don't treat
+  #214 as the template for what "verified" should mean here.
+
+### What to look at (why each of the 4 was signed)
+- D12: re-ran `npm run complexity` against current `main` — output matches
+  `docs/complexity.md` exactly.
+- V5: read `src/app/api/health/route.ts`, `src/lib/health.ts`, and
+  `supabase/migrations/20261128053622_health_check.sql` against the row's
+  specific claims (503 on failure, 3s timeout, `no-store`, anon gets no
+  table access via `health_check()`) — all true. `npm test`/`build` pass.
+- V6: `src/lib/log.ts`'s `formatLogLine`/`clean()` does blank emails and cap
+  fields as claimed.
+- V7: `src/lib/monitoring.ts`'s `scrubEvent()` does strip cookies, headers,
+  query strings and user PII as claimed.
+
+### Things the next agent (or Tapan) should be careful about
+- Left pending, on purpose, not out of laziness: the UI "calm pass" row and
+  D12's own interpretation are taste/judgment calls, not independently
+  checkable; the magic-link/demo-account and test-login rows are superseded
+  by later work (BUG-22's rewrite, SEC-01's fix) and need a person to
+  confirm supersession, not a re-sign; P5 (#156, report-a-message) was only
+  partly read — finish reading `*_p5_us_18_report_message.sql` and
+  `src/app/reports/actions.ts` before signing it.
+- No Docker in this environment: `test:db` and `test:e2e` could not be run
+  locally for any of this. Everything signed above was verified by reading
+  source/migrations and running `lint`/`typecheck`/`test`/`build`, not by
+  running the DB or e2e suites.
+- BUG-33 is unresolved — nobody has pulled the actual Playwright failure
+  logs for those three runs (no authenticated `gh` in this environment).
+
 ## 2026-12-10 · Tapan's AI usage log rows marked verified by Jack
 
 **Branch:** claude/project-thread-ei6lel · **Commits made:** see the PR
