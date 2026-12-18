@@ -71,6 +71,43 @@ spends its first hour rediscovering the same dead end.
 
 ---
 
+## 2026-12-14 · Nate's AI-log review, done by Tapan standing in for Moses
+
+**Branch:** docs-ai-log-review-nate · **Commits made:** none yet (PR not yet opened)
+
+### What changed
+- `docs/ai-usage-log.md` — signed 21 of Nate's 22 rows (`Tapan`). Left 1
+  pending (line 190, #208 sync bookkeeping — no checkable artifact).
+
+### Decided in conversation, not yet written down
+- The review round robin was Nate→Jack, Jack→Tapan, Tapan→Moses, Moses→Nate.
+  Moses was unable to do his assigned review of Nate's rows, so Tapan did it
+  instead.
+
+### What to look at (why 21 were signed)
+- Most rows: read the actual migration/RLS policy/source against the row's
+  specific claim (e.g. `author_id` left untouched by the study-requests
+  trigger so the INSERT policy can refuse a forged one; the 169-hour DST gap
+  test in `tests/db/repeat-weekly.test.ts`; `cannot_join_session` shared
+  between the block and remove-attendee features).
+- Three claims were cross-checked against live GitHub data instead of just
+  the repo: the published v1.0.0 Release body (row 188), issue #207's real
+  closure (row 189), and the `staging` check's real failure on `c14625d`
+  (row 183). The external cross-team review (row 91) was confirmed to
+  actually exist on `hamayunrz/Pub-Order#18`, with the right content and
+  date.
+- Three things this sandbox couldn't verify directly (no Docker, no live
+  secrets) were confirmed firsthand by Tapan instead, and noted in the rows:
+  the Docker image actually building/running (121, 123), the staging smoke
+  tests actually passing live (138), and that Group 5 took Nate's review
+  seriously (91).
+
+### Things the next agent should be careful about
+- Row 190 is deliberately still pending — it's a "Jack hand-ran X" claim
+  with nothing to check it against. Don't sign it without something concrete.
+- No Docker in this environment for any of this review either — db/e2e
+  claims were taken on trust from CI history (the Checks API), not rerun.
+
 ## 2026-12-10 · Real review of Moses's AI-usage-log rows, not attribution-matching
 
 **Branch:** docs-ai-log-review-moses · **Commits made:** none yet (PR not yet opened)
